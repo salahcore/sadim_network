@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome-6.5.2/css/all.min.css') }}">
 <style>
 *,*::before,*::after{box-sizing:border-box}
 :root{
@@ -30,7 +31,7 @@ html[data-theme="light"]{
   --accent:#805A2F;--accent-strong:#69471F;--focus:#245477;--success:#315F49;
 }
 html{scroll-behavior:smooth;scroll-padding-top:24px}
-body{margin:0;min-width:320px;min-height:100vh;overflow-x:hidden;background:var(--bg);color:var(--text);font-family:var(--body);line-height:1.65;transition:background-color .3s,color .3s}
+body{margin:0;min-width:0;min-height:100vh;overflow-x:hidden;background:var(--bg);color:var(--text);font-family:var(--body);line-height:1.65;transition:background-color .3s,color .3s}
 body::before{position:fixed;inset:0;z-index:-1;pointer-events:none;content:"";background:radial-gradient(ellipse at 86% 0%,rgba(36,84,119,.24),transparent 40%),radial-gradient(ellipse at 4% 55%,rgba(181,139,88,.08),transparent 32%)}
 a{color:inherit}
 button{font:inherit}
@@ -50,14 +51,16 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid 
 .tool-button:hover{transform:translateY(-1px);border-color:var(--accent);background:var(--surface-raised)}
 .tool-button svg{width:17px;height:17px;flex:none;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .hero{padding-bottom:var(--section-space)}
-.hero-gallery{display:grid;grid-template-columns:minmax(0,1.33fr) minmax(0,3.2fr);gap:0;height:clamp(190px,19.5vw,230px);overflow:hidden;border:1px solid var(--border);border-radius:18px;background:var(--surface)}
+.hero-gallery{--gallery-aspect:4.53 / 1;--portrait-ratio:1.33fr;--cover-ratio:3.2fr;display:grid;grid-template-columns:minmax(0,var(--portrait-ratio)) minmax(0,var(--cover-ratio));aspect-ratio:var(--gallery-aspect);gap:0;overflow:hidden;border:1px solid var(--border);border-radius:18px;background:var(--surface)}
+.hero-gallery[hidden]{display:none}
+.hero-gallery.gallery-single{grid-template-columns:minmax(0,1fr)}
+.hero-gallery.gallery-single .hero-photo{grid-column:1;grid-row:1}
 .hero-photo{position:relative;min-width:0;min-height:0;overflow:hidden;background:linear-gradient(145deg,var(--surface-raised),var(--navy))}
-.hero-photo img{display:block;width:100%;height:100%;object-fit:contain}
-.hero-photo-portrait img{object-fit:contain;object-position:center}
-.hero-photo-cover img{object-fit:contain;object-position:center}
+.hero-photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+.hero-photo[hidden]{display:none}
 .hero-photo::after{position:absolute;inset:0;content:"";pointer-events:none;background:linear-gradient(180deg,transparent 58%,rgba(11,31,58,.28))}
-.hero-photo-portrait{border-inline-end:1px solid var(--border)}
-.hero-photo-cover{background:var(--navy)}
+.hero-photo-portrait{grid-column:1;grid-row:1;border-inline-end:1px solid var(--border)}
+.hero-photo-cover{grid-column:2;grid-row:1;background:var(--navy)}
 .hero-content{position:relative;max-width:790px;margin:-34px 0 0;padding:0 clamp(16px,4vw,48px)}
 .hero-kicker{display:flex;align-items:center;gap:9px;margin-bottom:14px;color:var(--success);font:500 12px var(--mono);letter-spacing:.04em}
 .status-dot{width:8px;height:8px;border-radius:50%;background:var(--success);box-shadow:0 0 0 4px color-mix(in srgb,var(--success) 16%,transparent)}
@@ -81,7 +84,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid 
 .section-head{display:flex;align-items:center;gap:14px;margin-bottom:25px}
 .section-num{color:var(--accent);font:500 12px var(--mono);letter-spacing:.08em}
 .section-title{margin:0;color:var(--text);font:600 clamp(21px,3vw,30px)/1.4 var(--display)}
-.section-code{color:var(--text-subtle);font:12px var(--mono)}
+.empty-state{grid-column:1/-1;margin:0;padding:20px;border:1px dashed var(--border);border-radius:10px;color:var(--text-muted);font-size:14px;text-align:center}
 .section-rule{flex:1;height:1px;background:var(--border)}
 .about-box{position:relative;overflow:hidden;padding:clamp(23px,4vw,38px);border:1px solid var(--border);border-radius:14px;background:linear-gradient(110deg,var(--surface),var(--surface-soft))}
 .about-box::before{position:absolute;inset-block:0;inset-inline-start:0;width:3px;content:"";background:linear-gradient(var(--gold),var(--ocean))}
@@ -104,7 +107,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid 
 .skill-transition .skill-visual{background:linear-gradient(145deg,#DCC9A8 0%,#B58B58 31%,#52758F 68%,#0B1F3A 100%)}
 .skill-transition .skill-visual::before{inset:51% -10% -45%;border-radius:50%;background:linear-gradient(180deg,rgba(245,239,227,.32),rgba(11,31,58,.4));transform:rotate(-5deg)}
 .skill-icon{position:relative;z-index:1;display:grid;width:48px;height:48px;place-items:center;border:1px solid rgba(245,239,227,.64);border-radius:50%;background:rgba(11,31,58,.68);color:var(--ivory);box-shadow:0 5px 18px rgba(11,31,58,.24)}
-.skill-icon svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.skill-icon i{display:block;font-size:21px;line-height:1}
 .skill-track{height:5px;margin-top:14px;overflow:hidden;border-radius:8px;background:var(--surface-soft)}
 .skill-fill{height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,var(--steel),var(--gold));transition:width 1s cubic-bezier(.2,.7,.2,1)}
 .skill-desert .skill-fill{background:linear-gradient(90deg,#B58B58,#D0A66B)}
@@ -140,9 +143,11 @@ footer{padding:24px 0 8px;border-top:1px solid var(--border);text-align:center}
 @media(max-width:720px){
   .nav-dots{display:none}
   .wrap{padding-top:18px}
-  .hero-gallery{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;height:auto;gap:7px}
-  .hero-photo-portrait{aspect-ratio:4/3;border-inline-end:0;border-bottom:1px solid var(--border)}
-  .hero-photo-cover{aspect-ratio:3.2/1}
+  .hero-gallery{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;aspect-ratio:auto;gap:7px}
+  .hero-photo{grid-column:1!important;grid-row:auto!important;aspect-ratio:var(--photo-ratio,4/3)}
+  .hero-photo-portrait{border-inline-end:0;border-bottom:1px solid var(--border)}
+  .hero-photo-cover{border-bottom:1px solid var(--border)}
+  .hero-gallery.gallery-single .hero-photo{grid-row:1!important}
   .hero-content{margin-top:-22px}
   .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -161,7 +166,6 @@ footer{padding:24px 0 8px;border-top:1px solid var(--border);text-align:center}
   .hero-links{gap:8px}
   .hero-link{min-height:41px;padding:9px 11px;font-size:12px}
   .section-head{gap:9px}
-  .section-code{font-size:10px}
   .stats-grid{gap:9px}
   .stat-item{padding:18px 10px}
   .cert-card{grid-template-columns:38px minmax(0,1fr);gap:12px;padding:16px}
@@ -177,10 +181,10 @@ footer{padding:24px 0 8px;border-top:1px solid var(--border);text-align:center}
 <div class="scroll-bar" id="scrollBar" aria-hidden="true"></div>
 <nav class="nav-dots" aria-label="أقسام الملف الشخصي" data-i18n-aria="sectionsLabel">
   <button class="nav-dot active" type="button" data-target="hero" data-label="home" data-i18n-label="navHome" aria-label="الصفحة الرئيسية" onclick="goTo('hero')"></button>
-  {% if stats %}<button class="nav-dot" type="button" data-target="stats" data-label="stats" data-i18n-label="navStats" aria-label="الإحصاءات" onclick="goTo('stats')"></button>{% endif %}
+  <button class="nav-dot" type="button" data-target="stats" data-label="stats" data-i18n-label="navStats" aria-label="الإحصاءات" onclick="goTo('stats')"></button>
   <button class="nav-dot" type="button" data-target="about" data-label="about" data-i18n-label="navAbout" aria-label="من أنا" onclick="goTo('about')"></button>
-  {% if skills %}<button class="nav-dot" type="button" data-target="skills" data-label="skills" data-i18n-label="navSkills" aria-label="المهارات" onclick="goTo('skills')"></button>{% endif %}
-  {% if projects %}<button class="nav-dot" type="button" data-target="projects" data-label="projects" data-i18n-label="navProjects" aria-label="المشاريع" onclick="goTo('projects')"></button>{% endif %}
+  <button class="nav-dot" type="button" data-target="skills" data-label="skills" data-i18n-label="navSkills" aria-label="المهارات" onclick="goTo('skills')"></button>
+  <button class="nav-dot" type="button" data-target="projects" data-label="projects" data-i18n-label="navProjects" aria-label="المشاريع" onclick="goTo('projects')"></button>
   {% if certs %}<button class="nav-dot" type="button" data-target="certs" data-label="certs" data-i18n-label="navCerts" aria-label="الشهادات والخبرات" onclick="goTo('certs')"></button>{% endif %}
   <button class="nav-dot" type="button" data-target="articles" data-label="articles" data-i18n-label="navArticles" aria-label="المنشورات" onclick="goTo('articles')"></button>
 </nav>
@@ -228,7 +232,10 @@ footer{padding:24px 0 8px;border-top:1px solid var(--border);text-align:center}
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"></path><path d="M22 2 11 13"></path></svg>
           <span>Telegram</span><span aria-hidden="true">↗</span>
         </a>{% endif %}
-        {% if info.get('website') %}<a href="{{ info.get('website') }}" target="_blank" rel="noopener noreferrer" class="hero-link">
+        {% set profile_website = (info.get('website') or '')|trim %}
+        {% set profile_website_host = profile_website|lower|replace('https://', '')|replace('http://', '')|replace('www.', '')|trim('/') %}
+        {% if profile_website_host == 'sadim.cloud' %}{% set profile_website = 'https://sadim-network.com' %}{% endif %}
+        {% if profile_website %}<a href="{{ profile_website }}" target="_blank" rel="noopener noreferrer" class="hero-link">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"></path></svg>
           <span>sadim-network.com</span><span aria-hidden="true">↗</span>
         </a>{% endif %}
@@ -236,60 +243,124 @@ footer{padding:24px 0 8px;border-top:1px solid var(--border);text-align:center}
     </div>
   </section>
 
-  {% if stats %}
   <section id="stats" class="stats" aria-label="إحصاءات الملف الشخصي" data-i18n-aria="statsLabel">
     <div class="stats-grid">
+      {% set stat_state = namespace(rendered=false) %}
       {% for s in stats %}
-      <div class="stat-item reveal"><span class="stat-num">{{ s.value }}</span><div class="stat-lbl" dir="auto">{{ s.label }}</div></div>
+      {% set stat_label = (s.label or '')|trim %}
+      {% set stat_value = (s.value|string|trim) if s.value is not none else '' %}
+      {% if stat_label and stat_value %}
+      {% set stat_state.rendered = true %}
+      {% set stat_label_lower = stat_label|lower %}
+      {% if 'مشروع' in stat_label or 'project' in stat_label_lower %}{% set stat_value = projects|length %}{% endif %}
+      <div class="stat-item reveal"><span class="stat-num">{{ stat_value }}</span><div class="stat-lbl" data-stat-label="{{ stat_label }}" dir="auto">{{ stat_label }}</div></div>
+      {% endif %}
       {% endfor %}
+      {% if not stat_state.rendered %}<p class="empty-state" data-i18n="emptyStats">لا تتوفر إحصاءات حالياً.</p>{% endif %}
     </div>
   </section>
-  {% endif %}
 
   <section id="about" class="section">
-    <div class="section-head reveal"><span class="section-num">01</span><h2 class="section-title" data-i18n="aboutTitle">من أنا</h2><span class="section-code" dir="ltr">about()</span><span class="section-rule"></span></div>
-    <div class="about-box reveal"><span class="about-corner">README.md</span><p class="about-text" dir="auto">{{ info.get('bio','') }}</p></div>
+    <div class="section-head reveal"><span class="section-num">01</span><h2 class="section-title" data-i18n="aboutTitle">من أنا</h2><span class="section-rule"></span></div>
+    <div class="about-box reveal"><p class="about-text" dir="auto">{% if info.get('bio') and info.get('bio')|trim %}{{ info.get('bio') }}{% else %}<span data-i18n="emptyAbout">لم تتم إضافة نبذة شخصية بعد.</span>{% endif %}</p></div>
   </section>
 
-  {% if skills %}
   <section id="skills" class="section">
-    <div class="section-head reveal"><span class="section-num">02</span><h2 class="section-title" data-i18n="skillsTitle">المهارات</h2><span class="section-code" dir="ltr">skills[]</span><span class="section-rule"></span></div>
+    <div class="section-head reveal"><span class="section-num">02</span><h2 class="section-title" data-i18n="skillsTitle">المهارات</h2><span class="section-rule"></span></div>
     <div class="skills-grid">
+      {% set skill_state = namespace(rendered=false) %}
       {% for s in skills %}
-      {% if s.level|int < 50 %}{% set skill_theme = 'skill-desert' %}
-      {% elif s.level|int <= 60 %}{% set skill_theme = 'skill-transition' %}
+      {% set skill_name = (s.name or '')|trim|trim(':')|trim %}
+      {% if skill_name and s.level is not none %}
+      {% set skill_level = s.level|int %}
+      {% set skill_lookup = skill_name|lower|replace(' ', '') %}
+      {% if skill_lookup == 'python' %}{% set skill_name = 'Python' %}
+      {% elif skill_lookup == 'postgresql' %}{% set skill_name = 'PostgreSQL' %}
+      {% elif skill_lookup == 'flask' %}{% set skill_name = 'Flask' %}
+      {% elif skill_lookup == 'redis' %}{% set skill_name = 'Redis' %}
+      {% elif skill_lookup == 'fastapi' %}{% set skill_name = 'FastAPI' %}
+      {% elif skill_lookup == 'docker' %}{% set skill_name = 'Docker' %}
+      {% elif skill_lookup == 'nginx' %}{% set skill_name = 'Nginx' %}
+      {% elif skill_lookup == 'gunicorn' %}{% set skill_name = 'Gunicorn' %}
+      {% elif skill_lookup == 'jwt' %}{% set skill_name = 'JWT' %}
+      {% elif skill_lookup == 'sqlite' %}{% set skill_name = 'SQLite' %}
+      {% elif skill_lookup == 'restapi' %}{% set skill_name = 'REST API' %}
+      {% elif skill_lookup == 'github' %}{% set skill_name = 'GitHub' %}
+      {% endif %}
+      {% if skill_level < 50 %}{% set skill_theme = 'skill-desert' %}
+      {% elif skill_level <= 60 %}{% set skill_theme = 'skill-transition' %}
       {% else %}{% set skill_theme = 'skill-ocean' %}{% endif %}
+      {% set skill_icon = 'fa-solid fa-code' %}
+      {% if 'python' in skill_lookup %}{% set skill_icon = 'fa-brands fa-python' %}
+      {% elif 'docker' in skill_lookup %}{% set skill_icon = 'fa-brands fa-docker' %}
+      {% elif 'flask' in skill_lookup %}{% set skill_icon = 'fa-solid fa-flask' %}
+      {% elif 'postgresql' in skill_lookup %}{% set skill_icon = 'fa-solid fa-database' %}
+      {% elif 'redis' in skill_lookup %}{% set skill_icon = 'fa-solid fa-bolt' %}
+      {% elif 'fastapi' in skill_lookup %}{% set skill_icon = 'fa-solid fa-code' %}
+      {% elif 'rest' in skill_lookup or 'api' in skill_lookup %}{% set skill_icon = 'fa-solid fa-code' %}
+      {% elif 'nginx' in skill_lookup %}{% set skill_icon = 'fa-solid fa-network-wired' %}
+      {% elif 'gunicorn' in skill_lookup %}{% set skill_icon = 'fa-solid fa-server' %}
+      {% elif 'devops' in skill_lookup or 'deployment' in skill_lookup %}{% set skill_icon = 'fa-solid fa-gears' %}
+      {% elif 'github' in skill_lookup %}{% set skill_icon = 'fa-brands fa-github' %}
+      {% elif 'jwt' in skill_lookup %}{% set skill_icon = 'fa-solid fa-key' %}
+      {% elif 'sqlite' in skill_lookup %}{% set skill_icon = 'fa-solid fa-table' %}
+      {% endif %}
+      {% set skill_state.rendered = true %}
       <article class="skill-item reveal {{ skill_theme }}" style="transition-delay:{{ loop.index0 * 50 }}ms">
-        <div class="skill-header"><span class="skill-name" dir="auto">{{ s.name }}</span><span class="skill-pct">{{ s.level }}%</span></div>
-        <div class="skill-visual" role="img" aria-label="{{ s.name }} — {{ s.level }}%">
-          <span class="skill-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m8 8-4 4 4 4m8-8 4 4-4 4m-3-11-2 14"></path></svg></span>
+        <div class="skill-header"><span class="skill-name" dir="auto">{{ skill_name }}</span><span class="skill-pct">{{ skill_level }}%</span></div>
+        <div class="skill-visual" role="img" aria-label="{{ skill_name }} — {{ skill_level }}%">
+          <span class="skill-icon" aria-hidden="true"><i class="{{ skill_icon }}"></i></span>
         </div>
-        <div class="skill-track" role="progressbar" aria-label="{{ s.name }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ s.level }}"><div class="skill-fill" data-width="{{ s.level }}"></div></div>
+        <div class="skill-track" role="progressbar" aria-label="{{ skill_name }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ skill_level }}"><div class="skill-fill" data-width="{{ skill_level }}"></div></div>
       </article>
+      {% endif %}
       {% endfor %}
+      {% if not skill_state.rendered %}<p class="empty-state" data-i18n="emptySkills">لم تتم إضافة مهارات بعد.</p>{% endif %}
     </div>
   </section>
-  {% endif %}
 
-  {% if projects %}
   <section id="projects" class="section">
-    <div class="section-head reveal"><span class="section-num">03</span><h2 class="section-title" data-i18n="projectsTitle">المشاريع</h2><span class="section-code" dir="ltr">projects.live</span><span class="section-rule"></span></div>
+    <div class="section-head reveal"><span class="section-num">03</span><h2 class="section-title" data-i18n="projectsTitle">المشاريع</h2><span class="section-rule"></span></div>
     <div class="projects-list">
       {% for p in projects %}
+      {% set project_name = (p.name or '')|replace('###', '')|replace('**', '')|replace('__', '')|replace('`', '')|trim %}
       <a href="{{ p.url or '#' }}" target="_blank" rel="noopener noreferrer" class="proj-card reveal" style="transition-delay:{{ loop.index0 * 60 }}ms">
         <div class="proj-card-top"><span class="proj-index">0{{ loop.index }}</span><svg class="proj-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"></path></svg></div>
-        <h3 class="proj-name" dir="auto">{{ p.name }}</h3>
-        <p class="proj-desc" dir="auto">{{ p.desc or '' }}</p>
-        {% if p.tags %}<div class="tags">{% for tag in p.tags.split(',') %}<span class="tag">{{ tag.strip() }}</span>{% endfor %}</div>{% endif %}
+        {% if project_name %}<h3 class="proj-name" dir="auto">{{ project_name }}</h3>{% else %}<h3 class="proj-name" data-i18n="untitledProject">مشروع دون عنوان</h3>{% endif %}
+        <p class="proj-desc" dir="auto">{% if p.desc and p.desc|trim %}{{ p.desc }}{% else %}<span data-i18n="emptyProjectDescription">لا يتوفر وصف لهذا المشروع.</span>{% endif %}</p>
+        {% set project_tags = (p.tags or '')|replace('·', ',')|replace('•', ',') %}
+        {% if project_tags %}
+        <div class="tags">
+          {% for raw_tag in project_tags.split(',') %}
+          {% set tag = raw_tag.strip() %}
+          {% if tag and tag not in ['إضافة', 'إضافة وسم', 'Add tag'] %}
+          {% if tag|lower in ['sqlit', 'sqlite'] %}{% set tag = 'SQLite' %}
+          {% elif tag|lower in ['postgres', 'postgresql'] %}{% set tag = 'PostgreSQL' %}
+          {% elif tag|lower == 'python' %}{% set tag = 'Python' %}
+          {% elif tag|lower == 'flask' %}{% set tag = 'Flask' %}
+          {% elif tag|lower == 'docker' %}{% set tag = 'Docker' %}
+          {% elif tag|lower == 'redis' %}{% set tag = 'Redis' %}
+          {% elif tag|lower == 'fastapi' %}{% set tag = 'FastAPI' %}
+          {% elif tag|lower == 'nginx' %}{% set tag = 'Nginx' %}
+          {% elif tag|lower == 'gunicorn' %}{% set tag = 'Gunicorn' %}
+          {% elif tag|lower == 'jwt' %}{% set tag = 'JWT' %}
+          {% elif tag|lower == 'github' %}{% set tag = 'GitHub' %}
+          {% elif tag|lower == 'rest api' %}{% set tag = 'REST API' %}
+          {% endif %}
+          <span class="tag">{{ tag }}</span>
+          {% endif %}
+          {% endfor %}
+        </div>
+        {% endif %}
       </a>
       {% endfor %}
+      {% if not projects %}<p class="empty-state" data-i18n="emptyProjects">لا توجد مشاريع مضافة حالياً.</p>{% endif %}
     </div>
   </section>
-  {% endif %}
 
   {% if certs %}
   <section id="certs" class="section">
-    <div class="section-head reveal"><span class="section-num">04</span><h2 class="section-title" data-i18n="certsTitle">الشهادات والخبرات</h2><span class="section-code" dir="ltr">certificates[]</span><span class="section-rule"></span></div>
+    <div class="section-head reveal"><span class="section-num">04</span><h2 class="section-title" data-i18n="certsTitle">الشهادات والخبرات</h2><span class="section-rule"></span></div>
     <div class="certs-list">
       {% for c in certs %}
       <article class="cert-card reveal" style="transition-delay:{{ loop.index0 * 60 }}ms">
@@ -302,9 +373,8 @@ footer{padding:24px 0 8px;border-top:1px solid var(--border);text-align:center}
   {% endif %}
 
   <section id="articles" class="section">
-    <div class="section-head reveal"><span class="section-num">05</span><h2 class="section-title" data-i18n="articlesTitle">المنشورات</h2><span class="section-code" dir="ltr">articles()</span><span class="section-rule"></span></div>
+    <div class="section-head reveal"><span class="section-num">05</span><h2 class="section-title" data-i18n="articlesTitle">المنشورات</h2><span class="section-rule"></span></div>
     <a href="{{ url_for('profile_bp.profile_articles_public') }}" class="about-box article-cta reveal">
-      <span class="about-corner">articles.md</span>
       <p class="about-text" data-i18n="articlesDescription">كتابات ومقالات تقنية — تجارب بناء حقيقية، مو شرح نظري.</p>
       <span class="article-action"><span data-i18n="readArticles">اقرأ المنشورات</span><svg class="inline-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"></path></svg></span>
     </a>
@@ -314,8 +384,8 @@ footer{padding:24px 0 8px;border-top:1px solid var(--border);text-align:center}
 </main>
 <script>
 const translations={
-  ar:{navHome:'الرئيسية',navStats:'الإحصاءات',navAbout:'من أنا',navSkills:'المهارات',navProjects:'المشاريع',navCerts:'الشهادات',navArticles:'المنشورات',aboutTitle:'من أنا',skillsTitle:'المهارات',projectsTitle:'المشاريع',certsTitle:'الشهادات والخبرات',articlesTitle:'المنشورات',articlesDescription:'كتابات ومقالات تقنية — تجارب بناء حقيقية، مو شرح نظري.',readArticles:'اقرأ المنشورات',available:'متاح للعمل',themeLight:'الوضع النهاري',themeDark:'الوضع الليلي',switchThemeLight:'التبديل إلى الوضع النهاري',switchThemeDark:'التبديل إلى الوضع الليلي',switchLanguage:'التبديل إلى الإنجليزية',sectionsLabel:'أقسام الملف الشخصي',photosLabel:'صور الملف الشخصي',statsLabel:'إحصاءات الملف الشخصي',copyright:'SADIM NETWORK · 2025 · ALL RIGHTS RESERVED'},
-  en:{navHome:'Home',navStats:'Stats',navAbout:'About',navSkills:'Skills',navProjects:'Projects',navCerts:'Certificates',navArticles:'Articles',aboutTitle:'About me',skillsTitle:'Skills',projectsTitle:'Projects',certsTitle:'Certificates & experience',articlesTitle:'Articles',articlesDescription:'Technical writing and articles — real building experiences, not just theory.',readArticles:'Read articles',available:'Available for work',themeLight:'Light mode',themeDark:'Dark mode',switchThemeLight:'Switch to light mode',switchThemeDark:'Switch to dark mode',switchLanguage:'Switch to Arabic',sectionsLabel:'Profile sections',photosLabel:'Profile photographs',statsLabel:'Profile statistics',copyright:'SADIM NETWORK · 2025 · ALL RIGHTS RESERVED'}
+  ar:{navHome:'الرئيسية',navStats:'الإحصاءات',navAbout:'من أنا',navSkills:'المهارات',navProjects:'المشاريع',navCerts:'الشهادات',navArticles:'المنشورات',aboutTitle:'من أنا',skillsTitle:'المهارات',projectsTitle:'المشاريع',certsTitle:'الشهادات والخبرات',articlesTitle:'المنشورات',articlesDescription:'كتابات ومقالات تقنية — تجارب بناء حقيقية، مو شرح نظري.',readArticles:'اقرأ المنشورات',available:'متاح للعمل',themeLight:'الوضع النهاري',themeDark:'الوضع الليلي',switchThemeLight:'التبديل إلى الوضع النهاري',switchThemeDark:'التبديل إلى الوضع الليلي',switchLanguage:'التبديل إلى الإنجليزية',sectionsLabel:'أقسام الملف الشخصي',photosLabel:'صور الملف الشخصي',statsLabel:'إحصاءات الملف الشخصي',emptyStats:'لا تتوفر إحصاءات حالياً.',emptyAbout:'لم تتم إضافة نبذة شخصية بعد.',emptySkills:'لم تتم إضافة مهارات بعد.',emptyProjects:'لا توجد مشاريع مضافة حالياً.',emptyProjectDescription:'لا يتوفر وصف لهذا المشروع.',untitledProject:'مشروع دون عنوان',copyright:'SADIM NETWORK · 2025 · ALL RIGHTS RESERVED'},
+  en:{navHome:'Home',navStats:'Stats',navAbout:'About',navSkills:'Skills',navProjects:'Projects',navCerts:'Certificates',navArticles:'Articles',aboutTitle:'About me',skillsTitle:'Skills',projectsTitle:'Projects',certsTitle:'Certificates & experience',articlesTitle:'Articles',articlesDescription:'Technical writing and articles — real building experiences, not just theory.',readArticles:'Read articles',available:'Available for work',themeLight:'Light mode',themeDark:'Dark mode',switchThemeLight:'Switch to light mode',switchThemeDark:'Switch to dark mode',switchLanguage:'Switch to Arabic',sectionsLabel:'Profile sections',photosLabel:'Profile photographs',statsLabel:'Profile statistics',emptyStats:'No statistics are available yet.',emptyAbout:'No profile biography has been added yet.',emptySkills:'No skills have been added yet.',emptyProjects:'No projects have been added yet.',emptyProjectDescription:'No description is available for this project.',untitledProject:'Untitled project',copyright:'SADIM NETWORK · 2025 · ALL RIGHTS RESERVED'}
 };
 const root=document.documentElement;
 const languageButton=document.getElementById('languageToggle');
@@ -346,6 +416,18 @@ function applyLanguage(nextLanguage){
     const text=translations[language][element.dataset.i18nAria];
     if(text)element.setAttribute('aria-label',text);
   });
+  document.querySelectorAll('[data-stat-label]').forEach(element=>{
+    const label=element.dataset.statLabel;
+    const normalized=label.toLowerCase();
+    let translated=label;
+    if(normalized.includes('مشروع')||normalized.includes('project'))translated=language==='ar'?'المشاريع':'Projects';
+    else if(normalized.includes('بوت')||normalized.includes('bot'))translated=language==='ar'?'البوتات':'Bots';
+    else if(normalized.includes('مقال')||normalized.includes('article'))translated=language==='ar'?'المقالات':'Articles';
+    else if(normalized.includes('خبرة')||normalized.includes('سنة')||normalized.includes('experience')||normalized.includes('year'))translated=language==='ar'?'سنوات الخبرة':'Years of experience';
+    else if(normalized.includes('زيارة')||normalized.includes('مشاهد')||normalized.includes('view'))translated=language==='ar'?'المشاهدات':'Profile views';
+    element.textContent=translated;
+  });
+  document.querySelectorAll('[data-i18n="untitledProject"]').forEach(element=>{element.textContent=translations[language].untitledProject;});
   languageLabel.textContent=language==='ar'?'English':'العربية';
   languageButton.setAttribute('aria-label',translations[language].switchLanguage);
   themeLabel.textContent=translations[language][theme==='dark'?'themeLight':'themeDark'];
@@ -367,6 +449,48 @@ languageButton.addEventListener('click',()=>applyLanguage(language==='ar'?'en':'
 themeButton.addEventListener('click',()=>applyTheme(theme==='dark'?'light':'dark'));
 applyLanguage(language);
 applyTheme(theme);
+
+const heroGallery=document.querySelector('.hero-gallery');
+const heroImages=Array.from(heroGallery.querySelectorAll('img'));
+function arrangeHeroGallery(){
+  if(!heroImages.every(image=>image.complete))return;
+  const available=heroImages.filter(image=>image.naturalWidth>0&&image.naturalHeight>0);
+  heroImages.forEach(image=>{image.closest('.hero-photo').hidden=!available.includes(image);});
+  if(!available.length){heroGallery.hidden=true;return;}
+  heroGallery.hidden=false;
+  if(available.length===1){
+    const image=available[0];
+    const frame=image.closest('.hero-photo');
+    const ratio=image.naturalWidth/image.naturalHeight;
+    frame.classList.remove('hero-photo-portrait','hero-photo-cover');
+    frame.classList.add('hero-photo-cover');
+    frame.style.setProperty('--photo-ratio',ratio.toFixed(4));
+    heroGallery.classList.add('gallery-single');
+    heroGallery.style.setProperty('--gallery-aspect',ratio.toFixed(4)+' / 1');
+    return;
+  }
+  const ranked=available.map(image=>({image,ratio:image.naturalWidth/image.naturalHeight})).sort((first,second)=>first.ratio-second.ratio);
+  const portrait=ranked[0];
+  const cover=ranked[ranked.length-1];
+  portrait.image.closest('.hero-photo').classList.remove('hero-photo-cover');
+  portrait.image.closest('.hero-photo').classList.add('hero-photo-portrait');
+  cover.image.closest('.hero-photo').classList.remove('hero-photo-portrait');
+  cover.image.closest('.hero-photo').classList.add('hero-photo-cover');
+  portrait.image.closest('.hero-photo').style.setProperty('--photo-ratio',portrait.ratio.toFixed(4));
+  cover.image.closest('.hero-photo').style.setProperty('--photo-ratio',cover.ratio.toFixed(4));
+  heroGallery.classList.remove('gallery-single');
+  heroGallery.style.setProperty('--portrait-ratio',portrait.ratio.toFixed(4)+'fr');
+  heroGallery.style.setProperty('--cover-ratio',cover.ratio.toFixed(4)+'fr');
+  heroGallery.style.setProperty('--gallery-aspect',(portrait.ratio+cover.ratio).toFixed(4)+' / 1');
+}
+heroImages.forEach(image=>{
+  image.addEventListener('load',arrangeHeroGallery);
+  image.addEventListener('error',()=>{
+    console.warn('Profile image failed to load.',image.currentSrc);
+    arrangeHeroGallery();
+  });
+});
+arrangeHeroGallery();
 
 function goTo(id){
   const section=document.getElementById(id);

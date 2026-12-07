@@ -1,0 +1,168 @@
+diff --git a/sadim_network/app/bot/bot_library.py b/sadim_network/app/bot/bot_library.py
+index 0ac190e..944a673 100644
+--- a/sadim_network/app/bot/bot_library.py
++++ b/sadim_network/app/bot/bot_library.py
+@@ -326,18 +326,18 @@ def user_buttons_handler(message):
+     elif message.text == "🌌 شبكة سديم":
+         bot.send_message(user_id, "🌌 شبكة سديم ليست مجرد منصة، بل نظام رقمي يجمع بين المعرفة، التقنية، والمحتوى الأدبي في مساحة واحدة.\n\n"
+ "تُبنى على فكرة الربط بين المحتوى والبرمجة، حيث تتكامل القنوات والمكتبة والخدمات الرقمية ضمن هيكل واحد قابل للتوسع.\n\n"
+-"🔗 الموقع: https://sadim.cloud")
++"🔗 الموقع: https://sadim-network.com")
+ 
+     elif message.text == "❓ ما هي شبكة سديم؟":
+         bot.send_message(user_id, "🌌 شبكة سديم تُبنى على فكرة واحدة:\n"
+ "تحويل المحتوى من منشورات متفرقة إلى نظام رقمي حيّ يتفاعل ويتوسع.\n\n"
+-"كل قناة، كتاب، وخدمة هي جزء من هيكل أكبر قابل للنمو.:\n🔗 https://sadim.cloud/about")
++"كل قناة، كتاب، وخدمة هي جزء من هيكل أكبر قابل للنمو.:\n🔗 https://sadim-network.com/about")
+ 
+     elif message.text == "👨‍💻 المطور":
+         bot.send_message(user_id, "👨‍💻 المطوّر: صلاح\n\n"
+ "مطور مستقل يعمل على بناء أنظمة رقمية متكاملة تجمع بين البرمجة، إدارة المحتوى، وأتمتة الخدمات.\n\n"
+ "يركّز حالياً على تطوير الباك-إند باستخدام Python وPostgreSQL، وبناء أنظمة قابلة للتوسع مثل البوتاتو المواقع و التطبيقات والمنصات الرقمية.\n\n" 
+-"🔗 الملف الشخصي: https://www.sadim.cloud/admin/profile/view")
++"🔗 الملف الشخصي: https://sadim-network.com/admin/profile/view")
+ 
+     elif message.text in ["📋 عن سديم", "💻 قنوات لتعلم البرمجة", "📚 قنوات أدبية"]:
+         # اختصاراً للردود الثابتة
+diff --git a/sadim_network/app/bot/services/daily_novel.py b/sadim_network/app/bot/services/daily_novel.py
+index 0244a8b..fb020ec 100644
+--- a/sadim_network/app/bot/services/daily_novel.py
++++ b/sadim_network/app/bot/services/daily_novel.py
+@@ -83,7 +83,7 @@ def _next_book():
+ 
+ def _build_book_url(book_id):
+     from config.settings import APP_URL
+-    base = (APP_URL or "https://sadim.cloud").rstrip("/")
++    base = (APP_URL or "https://sadim-network.com").rstrip("/")
+     return f"{base}/library/{book_id}"
+ 
+ 
+diff --git a/sadim_network/app/bot/telegram_safety.py b/sadim_network/app/bot/telegram_safety.py
+index b1649d1..58dc09b 100644
+--- a/sadim_network/app/bot/telegram_safety.py
++++ b/sadim_network/app/bot/telegram_safety.py
+@@ -41,7 +41,7 @@ def h(text):
+ def site_link(path, campaign, content=None):
+     """رابط للموقع مع utm_source=telegram حتى تُنسب الزيارة للبوت في analytics_sessions."""
+     from app.config import settings
+-    base = (settings.APP_URL or "https://sadim.cloud").rstrip("/")
++    base = (settings.APP_URL or "https://sadim-network.com").rstrip("/")
+     params = {"utm_source": "telegram", "utm_medium": "bot", "utm_campaign": campaign}
+     if content:
+         params["utm_content"] = content
+diff --git a/sadim_network/app/bot/tools/downloader.py b/sadim_network/app/bot/tools/downloader.py
+index a17c737..02886c4 100644
+--- a/sadim_network/app/bot/tools/downloader.py
++++ b/sadim_network/app/bot/tools/downloader.py
+@@ -126,7 +126,7 @@ def register(bot, bot_id, enabled_features):
+             type_names = {'story': 'الستوري', 'reel': 'الريل', 'post': 'البوست', 'tiktok': 'التيك توك', 'unknown': 'المحتوى'}
+             caption = (
+                 f"✅ **تم استخراج {type_names.get(content_type, 'المحتوى')}{count_label}**\n"
+-                f"🔗 **عبر سديم:** https://sadim.cloud/"
++                f"🔗 **عبر سديم:** https://sadim-network.com/"
+             )
+             _send_media_files(bot, message.chat.id, files, caption)
+             bot.delete_message(message.chat.id, prog_msg.message_id)
+diff --git a/sadim_network/app/bot/tools/qr.py b/sadim_network/app/bot/tools/qr.py
+index 64614a2..2fefbb6 100644
+--- a/sadim_network/app/bot/tools/qr.py
++++ b/sadim_network/app/bot/tools/qr.py
+@@ -27,6 +27,6 @@ def register(bot, bot_id, enabled_features):
+     def make_qr(message):
+         parts = message.text.split(maxsplit=1)
+         if len(parts) < 2 or not parts[1].strip():
+-            bot.reply_to(message, "⚠️ استخدم: /qr <نص أو رابط>\nمثال: /qr https://sadim.cloud")
++            bot.reply_to(message, "⚠️ استخدم: /qr <نص أو رابط>\nمثال: /qr https://sadim-network.com")
+             return
+         run_qr(bot, message.chat.id, parts[1], bot_id)
+diff --git a/sadim_network/app/templates/Support.html b/sadim_network/app/templates/Support.html
+index 38a8234..2ef52a2 100644
+--- a/sadim_network/app/templates/Support.html
++++ b/sadim_network/app/templates/Support.html
+@@ -50,7 +50,7 @@
+             بعد إنشاء حسابك تقدر تدخل الموقع مباشرة. وصلَك أيضاً رابط تفعيل على بريدك لتوثيق حسابك بالكامل:
+             <ol>
+                 <li>افتح بريدك الإلكتروني.</li>
+-                <li>ابحث عن رسالة التفعيل من sadim.cloud.</li>
++                <li>ابحث عن رسالة التفعيل من sadim-network.com.</li>
+                 <li>إذا لم تجدها ابحث في الرسائل غير المرغوبة.</li>
+                 <li>اضغط على رابط التفعيل.</li>
+             </ol>
+diff --git a/sadim_network/app/templates/library/book_detail.html b/sadim_network/app/templates/library/book_detail.html
+index 9d5fa79..e5e3af7 100644
+--- a/sadim_network/app/templates/library/book_detail.html
++++ b/sadim_network/app/templates/library/book_detail.html
+@@ -669,7 +669,7 @@
+   </div>
+ 
+   <footer>
+-    <a href="https://sadim.cloud" target="_blank">sadim.cloud</a>
++    <a href="https://sadim-network.com" target="_blank">sadim-network.com</a>
+   </footer>
+ 
+   <script>
+diff --git a/sadim_network/app/templates/library/search_results.html b/sadim_network/app/templates/library/search_results.html
+index fee9040..5e027fa 100644
+--- a/sadim_network/app/templates/library/search_results.html
++++ b/sadim_network/app/templates/library/search_results.html
+@@ -64,7 +64,7 @@
+ {% endif %}
+ 
+ <footer class="legal-footer">
+-    <a href="https://sadim.cloud" style="color: var(--text-muted); text-decoration:none;">sadim.cloud</a>
++    <a href="https://sadim-network.com" style="color: var(--text-muted); text-decoration:none;">sadim-network.comd</a>
+ </footer>
+ 
+ {% include 'partials/_ai_float.html' %}
+diff --git a/sadim_network/app/templates/manage_bot.html b/sadim_network/app/templates/manage_bot.html
+index 9082cf4..e5ab8fb 100644
+--- a/sadim_network/app/templates/manage_bot.html
++++ b/sadim_network/app/templates/manage_bot.html
+@@ -701,7 +701,7 @@
+         </div>
+         <div class="info-row">
+             <span class="info-key"><i class="fas fa-server"></i> الخادم</span>
+-            <span class="info-val">sadim.cloud / VPS</span>
++            <span class="info-val">sadim-network.com / VPS</span>
+         </div>
+         <div class="info-row">
+             <span class="info-key"><i class="fas fa-layer-group"></i> ميزات البوت</span>
+diff --git a/sadim_network/app/templates/menu.html b/sadim_network/app/templates/menu.html
+index 372ca8a..a8c6f9d 100644
+--- a/sadim_network/app/templates/menu.html
++++ b/sadim_network/app/templates/menu.html
+@@ -547,7 +547,7 @@
+ <footer>
+   <div class="footer-main" data-ar="🔥 شواية ومقلي — حي الصفا، جدة 🔥" data-en="🔥 Shawaya & Magli — Al Safa, Jeddah 🔥">🔥 شواية ومقلي — حي الصفا، جدة 🔥</div>
+   <div class="footer-tax" data-ar="جميع الأسعار تشمل ضريبة القيمة المضافة" data-en="All prices include VAT">جميع الأسعار تشمل ضريبة القيمة المضافة</div>
+-  <a href="https://sadim.cloud" target="_blank" rel="noopener" class="sadim-badge" title="Sadim Network">
++  <a href="https://sadim-network.com" target="_blank" rel="noopener" class="sadim-badge" title="Sadim Network">
+     <span class="sb-dot"></span>
+     <span data-ar="صُمِّم بواسطة" data-en="Powered by">صُمِّم بواسطة</span>
+     <span class="sb-name">شبكة سديم ✦</span>
+diff --git a/sadim_network/app/templates/profile/profiles.html b/sadim_network/app/templates/profile/profiles.html
+index 212b235..dbe427d 100644
+--- a/sadim_network/app/templates/profile/profiles.html
++++ b/sadim_network/app/templates/profile/profiles.html
+@@ -246,7 +246,7 @@ footer { border-top:1px solid var(--border);padding:var(--sp-6) 0 var(--sp-4);te
+     <div class="hero-links">
+       {% if info.get('github') %}<a href="{{ info.get('github') }}" target="_blank" rel="noreferrer" class="hero-link hl-secondary">GitHub ↗</a>{% endif %}
+       {% if info.get('telegram') %}<a href="{{ info.get('telegram') }}" target="_blank" rel="noreferrer" class="hero-link hl-primary">Telegram ↗</a>{% endif %}
+-      {% if info.get('website') %}<a href="{{ info.get('website') }}" target="_blank" rel="noreferrer" class="hero-link hl-ghost">sadim.cloud ↗</a>{% endif %}
++      {% if info.get('website') %}<a href="{{ info.get('website') }}" target="_blank" rel="noreferrer" class="hero-link hl-ghost">sadim-network.com ↗</a>{% endif %}
+     </div>
+   </section>
+ 
+diff --git a/sadim_network/app/utlis/apply_sadim_brand.py b/sadim_network/app/utlis/apply_sadim_brand.py
+index 6849e29..8e0ed61 100644
+--- a/sadim_network/app/utlis/apply_sadim_brand.py
++++ b/sadim_network/app/utlis/apply_sadim_brand.py
+@@ -27,7 +27,7 @@ def apply_sadim_brand(pdf_path):
+             "لضمان تجربة قراءة تليق بذائقتك الرفيعة.\n\n"
+             "حقوق النسخة: حصري لـ شبكة سديم.\n\n"
+             "🔗 للمزيد من الروايات، انضم إلينا:\n"
+-            "الموقع الرسمي: sadim.cloud\n"
++            "الموقع الرسمي: sadim-network.com\n"
+             "قناتنا على التليجرام: t.me/SADIM_NETWORK\n\n"
+             "قراءة ممتعة.. ولا تنسَ أن اللغز دائماً يبدأ من هنا!"
+         )
