@@ -1,438 +1,413 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark light">
 <title>{{ info.get('name', 'SAP1O') }} — {{ info.get('title', 'Backend Developer') }}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;700&family=Tajawal:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-
-:root {
-  --bg:       #08080e;
-  --bg2:      #0d0d16;
-  --surface:  #10101a;
-  --surface2: #141420;
-  --border:   #1c1c2e;
-  --border2:  #252538;
-  --accent:   #7c6af7;
-  --accent-d: #5a4bd4;
-  --accent2:  #4fc3f7;
-  --text:     #ddddf0;
-  --text2:    #9898b8;
-  --muted:    #5a5a78;
-  --success:  #4ade80;
-  --mono:     'IBM Plex Mono', monospace;
-  --arabic:   'Tajawal', sans-serif;
-
-  /* ── Spacing scale موحّد — كل الأقسام/البطاقات تسحب من نفس المقاييس ── */
-  --sp-1: 6px;
-  --sp-2: 12px;
-  --sp-3: 16px;
-  --sp-4: 24px;
-  --sp-5: 32px;
-  --sp-6: 48px;
-  --sp-7: 64px;
-  --sec-py: 80px;
-  --card-py: 28px;
-  --card-px: 32px;
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  color-scheme:dark;
+  --navy:#0B1F3A;--ink:#142B45;--ocean:#245477;--steel:#52758F;--dusk:#8299AA;
+  --sand:#B58B58;--gold:#D0A66B;--beige:#DCC9A8;--light-sand:#E9DCC5;--ivory:#F5EFE3;
+  --bg:#0B1F3A;--surface:#142B45;--surface-raised:#193650;--surface-soft:#102641;
+  --text:#F5EFE3;--text-muted:#C4D0D9;--text-subtle:#AABAC6;--border:rgba(130,153,170,.24);
+  --accent:#D0A66B;--accent-strong:#E1BB82;--focus:#DCC9A8;--success:#C5D8C3;
+  --display:'Alexandria','IBM Plex Sans Arabic',sans-serif;
+  --body:'IBM Plex Sans Arabic','Alexandria',sans-serif;
+  --special:'Alexandria','IBM Plex Sans Arabic',sans-serif;
+  --mono:'IBM Plex Mono',monospace;
+  --content:1120px;--gutter:clamp(20px,5vw,56px);--section-space:clamp(64px,9vw,112px);
 }
-
-@media (max-width: 900px) {
-  :root { --sec-py: 60px; --card-py: 24px; --card-px: 26px; }
+html[data-theme="light"]{
+  color-scheme:light;
+  --bg:#F5EFE3;--surface:#E9DCC5;--surface-raised:#fffaf0;--surface-soft:#DCC9A8;
+  --text:#0B1F3A;--text-muted:#27445C;--text-subtle:#49657A;--border:rgba(20,43,69,.19);
+  --accent:#805A2F;--accent-strong:#69471F;--focus:#245477;--success:#315F49;
 }
-@media (max-width: 480px) {
-  :root { --sec-py: 44px; --card-py: 20px; --card-px: 20px; }
-}
-
-html { scroll-behavior: smooth; }
-body {
-  background: var(--bg);
-  color: var(--text);
-  font-family: var(--arabic);
-  min-height: 100vh;
-  overflow-x: hidden;
-  cursor: none;
-}
-
-/* Custom Cursor */
-.cursor { position:fixed;width:8px;height:8px;background:var(--accent);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);mix-blend-mode:screen;transition:width .2s,height .2s; }
-.cursor-ring { position:fixed;width:32px;height:32px;border:1px solid rgba(124,106,247,.4);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%); }
-
-/* Noise */
-body::before { content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");opacity:.02;pointer-events:none;z-index:0; }
-
-/* Grid */
-.grid-bg { position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(124,106,247,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(124,106,247,.04) 1px,transparent 1px);background-size:48px 48px; }
-
-/* Orbs */
-.orb { position:fixed;border-radius:50%;filter:blur(80px);pointer-events:none;z-index:0;animation:orbFloat 12s ease-in-out infinite; }
-.orb-1 { width:400px;height:400px;background:radial-gradient(circle,rgba(124,106,247,.12),transparent 70%);top:-100px;right:-100px; }
-.orb-2 { width:300px;height:300px;background:radial-gradient(circle,rgba(79,195,247,.08),transparent 70%);bottom:20%;left:-80px;animation-delay:-6s; }
-@keyframes orbFloat { 0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-30px) scale(1.05)} }
-
-/* Scroll bar */
-.scroll-bar { position:fixed;top:0;right:0;width:2px;height:0%;background:linear-gradient(180deg,var(--accent),var(--accent2));z-index:100;transition:height .1s; }
-
-/* Nav dots */
-.nav-dots { position:fixed;left:24px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:12px;z-index:50; }
-.nav-dot { width:6px;height:6px;border-radius:50%;background:var(--border2);cursor:pointer;transition:all .3s;position:relative; }
-.nav-dot.active,.nav-dot:hover { background:var(--accent);transform:scale(1.4); }
-.nav-dot::after { content:attr(data-label);position:absolute;left:16px;top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:10px;color:var(--muted);white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none; }
-.nav-dot:hover::after { opacity:1; }
-
-/* Layout — Container واحد متناسق، لا يتمدد بعرض الشاشة على الشاشات الكبيرة */
-.wrap { position:relative;z-index:1;max-width:960px;margin:0 auto;padding:64px clamp(18px,5vw,32px) var(--sp-6); }
-
-/* Hero — تدفق طبيعي بدل ارتفاع شاشة كامل مفروض */
-#hero { padding-bottom: var(--sec-py); }
-
-.hero-cover { width:100%;height:clamp(120px,22vw,240px);border-radius:14px;background-image:url("{{ url_for('static', filename='images/profile_cover.jpg') }}");background-size:cover;background-position:25% 30%;opacity:0;animation:fadeUp .7s .05s forwards;position:relative;overflow:hidden; }
-.hero-cover::after { content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,8,14,0) 45%,var(--bg) 100%); }
-
-.hero-identity { margin-top:calc(-1 * clamp(38px,7vw,70px));margin-bottom:var(--sp-4);opacity:0;animation:fadeUp .7s .15s forwards; }
-.hero-avatar { width:clamp(76px,14vw,140px);height:clamp(76px,14vw,140px);aspect-ratio:1/1;border-radius:50%;object-fit:cover;object-position:20% 40%;display:block;border:4px solid var(--bg);box-shadow:0 0 0 2px rgba(124,106,247,.5),0 8px 24px rgba(0,0,0,.5); }
-
-.status-line { display:flex;align-items:center;gap:10px;margin-bottom:var(--sp-3);opacity:0;animation:fadeUp .6s .1s forwards; }
-.dot-live { width:8px;height:8px;border-radius:50%;background:var(--success);box-shadow:0 0 0 0 rgba(74,222,128,.4);animation:ping 2s ease-in-out infinite; }
-@keyframes ping { 0%{box-shadow:0 0 0 0 rgba(74,222,128,.4)}70%{box-shadow:0 0 0 8px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)} }
-.status-txt { font-family:var(--mono);font-size:11px;color:var(--success);letter-spacing:2px;text-transform:uppercase; }
-
-.hero-name { font-family:var(--mono);font-size:clamp(40px,9vw,96px);font-weight:700;color:var(--text);line-height:1;letter-spacing:-2px;margin-bottom:var(--sp-1);opacity:0;animation:fadeUp .7s .2s forwards;overflow-wrap:break-word; }
-.hero-name .underscore { display:inline-block;animation:blink 1s step-end infinite;color:var(--accent); }
-@keyframes blink { 0%,100%{opacity:1}50%{opacity:0} }
-
-.hero-sub { font-family:var(--mono);font-size:clamp(13px,1.8vw,17px);color:var(--accent);letter-spacing:3px;margin-bottom:var(--sp-4);opacity:0;animation:fadeUp .7s .35s forwards; }
-.hero-sub::before { content:'// ';color:var(--muted); }
-
-.hero-bio { font-size:clamp(15px,2vw,18px);color:var(--text2);line-height:1.9;max-width:62ch;font-weight:300;margin-bottom:var(--sp-6);opacity:0;animation:fadeUp .7s .5s forwards; }
-
-.hero-links { display:flex;gap:var(--sp-2);flex-wrap:wrap;opacity:0;animation:fadeUp .7s .65s forwards; }
-.hero-link { font-family:var(--mono);font-size:12px;text-decoration:none;padding:13px 24px;border-radius:3px;letter-spacing:1.5px;text-transform:uppercase;transition:all .25s;position:relative;overflow:hidden;display:inline-flex;align-items:center; }
-.hero-link:hover { transform:translateY(-2px); }
-.hl-primary { color:var(--accent);border:1px solid rgba(124,106,247,.4);background:rgba(124,106,247,.06); }
-.hl-secondary { color:var(--accent2);border:1px solid rgba(79,195,247,.3);background:rgba(79,195,247,.05); }
-.hl-ghost { color:var(--muted);border:1px solid var(--border2); }
-
-/* Stats — نفس لغة البطاقات المستخدمة ببقية الصفحة، بدل نمط منفصل */
-#stats { padding-bottom: var(--sec-py); }
-.stats-grid { display:grid;grid-template-columns:repeat(2,1fr);gap:var(--sp-3); }
-@media (min-width:900px) { .stats-grid { grid-template-columns:repeat(4,1fr); } }
-.stat-item { padding:var(--sp-5) var(--sp-3);background:var(--surface);border:1px solid var(--border);border-radius:8px;text-align:center;position:relative;overflow:hidden;transition:background .3s,border-color .3s; }
-.stat-item::before { content:'';position:absolute;top:0;right:0;left:0;height:2px;background:linear-gradient(90deg,var(--accent),var(--accent2));transform:scaleX(0);transform-origin:right;transition:transform .4s ease; }
-.stat-item:hover { background:var(--surface2);border-color:rgba(124,106,247,.3); }
-.stat-item:hover::before { transform:scaleX(1); }
-.stat-num { font-family:var(--mono);font-size:clamp(26px,4.5vw,44px);font-weight:700;color:var(--accent);display:block;margin-bottom:var(--sp-1);line-height:1; }
-.stat-lbl { font-size:13px;color:var(--muted); }
-
-/* Sections — إيقاع مسافات موحّد لكل قسم */
-.sec { padding:var(--sec-py) 0; }
-.sec-head { display:flex;align-items:center;gap:var(--sp-3);margin-bottom:var(--sp-5);flex-wrap:wrap; }
-.sec-num { font-family:var(--mono);font-size:11px;color:var(--accent);opacity:.6;letter-spacing:2px; }
-.sec-title { font-size:clamp(20px,3.4vw,26px);font-weight:700;color:var(--text); }
-.sec-code { font-family:var(--mono);font-size:12px;color:var(--muted);opacity:.7; }
-.sec-line { flex:1;min-width:24px;height:1px;background:var(--border); }
-
-/* About — قياس قراءة مريح، بدون عرض مبالغ فيه */
-.about-box { background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:var(--card-py) var(--card-px);position:relative;overflow:hidden; }
-.about-box::after { content:'';position:absolute;top:0;right:0;width:2px;height:100%;background:linear-gradient(180deg,var(--accent),transparent); }
-.about-corner { position:absolute;top:16px;left:20px;font-family:var(--mono);font-size:10px;color:var(--border2);letter-spacing:2px; }
-.about-text { font-size:clamp(15px,1.8vw,17px);line-height:2;color:var(--text2);font-weight:300;max-width:68ch; }
-
-/* Skills */
-.skills-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:2px;background:var(--border);border:1px solid var(--border);border-radius:8px;overflow:hidden; }
-.skill-item { background:var(--surface);padding:var(--sp-3) var(--sp-4);transition:background .2s; }
-.skill-item:hover { background:var(--surface2); }
-.skill-header { display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--sp-2); }
-.skill-name { font-family:var(--mono);font-size:13px;color:var(--text); }
-.skill-pct { font-family:var(--mono);font-size:11px;color:var(--accent); }
-.skill-track { height:3px;background:var(--border2);border-radius:2px;overflow:hidden; }
-.skill-fill { height:100%;border-radius:2px;background:linear-gradient(90deg,var(--accent-d),var(--accent),var(--accent2));width:0;transition:width 1.2s cubic-bezier(.4,0,.2,1);box-shadow:0 0 8px rgba(124,106,247,.4); }
-
-/* Projects — Grid بطاقات حقيقي، ارتفاع متساوٍ بالصف بغض النظر عن طول الوصف */
-.projects-list { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:var(--sp-4);align-items:stretch; }
-.proj-card { display:flex;flex-direction:column;height:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:var(--card-py) var(--card-px);text-decoration:none;transition:all .25s;position:relative;overflow:hidden; }
-.proj-card::before { content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(124,106,247,.04),transparent);opacity:0;transition:opacity .3s; }
-.proj-card:hover { border-color:rgba(124,106,247,.35);transform:translateY(-4px); }
-.proj-card:hover::before { opacity:1; }
-.proj-card-top { display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--sp-3); }
-.proj-index { font-family:var(--mono);font-size:11px;color:var(--border2);letter-spacing:1px; }
-.proj-arrow { color:var(--accent2);font-size:18px;transition:transform .25s; }
-.proj-card:hover .proj-arrow { transform:translate(3px,-3px); }
-.proj-name { font-family:var(--mono);font-size:16px;color:var(--text);font-weight:500;margin-bottom:var(--sp-2); }
-.proj-desc { flex:1;font-size:14px;color:var(--text2);line-height:1.7;margin-bottom:var(--sp-3);font-weight:300; }
-.tags { display:flex;gap:var(--sp-1);flex-wrap:wrap; }
-.tag { font-family:var(--mono);font-size:10px;letter-spacing:1px;padding:3px 10px;border-radius:3px;background:rgba(124,106,247,.1);border:1px solid rgba(124,106,247,.2);color:rgba(124,106,247,.9); }
-
-/* Certs */
-.certs-list { display:grid;gap:var(--sp-3); }
-.cert-card { display:grid;grid-template-columns:48px 1fr;gap:var(--sp-3);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:var(--card-py) var(--card-px);transition:border-color .25s; }
-.cert-card:hover { border-color:var(--border2); }
-.cert-icon { width:48px;height:48px;border-radius:8px;background:rgba(124,106,247,.08);border:1px solid rgba(124,106,247,.2);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0; }
-.cert-title { font-family:var(--mono);font-size:14px;color:var(--text);margin-bottom:var(--sp-1);font-weight:500; }
-.cert-meta { font-family:var(--mono);font-size:11px;color:var(--accent);margin-bottom:var(--sp-2);letter-spacing:1px; }
-.cert-desc { font-size:13px;color:var(--text2);line-height:1.7;font-weight:300; }
-
-/* Articles CTA — نفس نظام البطاقات، مو عنصر منفصل */
-.article-cta { display:block;text-decoration:none; }
-
-/* Footer */
-footer { border-top:1px solid var(--border);padding:var(--sp-6) 0 var(--sp-4);text-align:center; }
-.footer-name { font-family:var(--mono);font-size:13px;color:var(--muted);letter-spacing:3px;margin-bottom:var(--sp-1); }
-.footer-copy { font-family:var(--mono);font-size:10px;color:var(--border2);letter-spacing:2px; }
-
-/* Animations */
-@keyframes fadeUp { from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)} }
-.reveal { opacity:0;transform:translateY(20px);transition:opacity .7s ease,transform .7s ease; }
-.reveal.visible { opacity:1;transform:translateY(0); }
-
-::-webkit-scrollbar { width:4px; }
-::-webkit-scrollbar-thumb { background:var(--accent-d);border-radius:2px; }
-
-@media (max-width:640px) {
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;min-width:320px;min-height:100vh;overflow-x:hidden;background:var(--bg);color:var(--text);font-family:var(--body);line-height:1.65;transition:background-color .3s,color .3s}
+body::before{position:fixed;inset:0;z-index:-1;pointer-events:none;content:"";background:radial-gradient(ellipse at 86% 0%,rgba(36,84,119,.24),transparent 40%),radial-gradient(ellipse at 4% 55%,rgba(181,139,88,.08),transparent 32%)}
+a{color:inherit}
+button{font:inherit}
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--focus);outline-offset:4px}
+.scroll-bar{position:fixed;inset-block-start:0;inset-inline-start:0;width:3px;height:0;background:linear-gradient(180deg,var(--gold),var(--ocean));z-index:20}
+.nav-dots{position:fixed;inset-inline-start:24px;top:50%;transform:translateY(-50%);z-index:10;display:flex;flex-direction:column;gap:14px}
+.nav-dot{position:relative;width:9px;height:9px;padding:0;border:1px solid var(--dusk);border-radius:50%;background:var(--surface);cursor:pointer;transition:background .2s,transform .2s,border-color .2s}
+.nav-dot:hover,.nav-dot.active{background:var(--gold);border-color:var(--gold);transform:scale(1.25)}
+.nav-dot::after{position:absolute;inset-inline-start:19px;top:50%;transform:translateY(-50%);content:attr(data-label);padding:4px 9px;border:1px solid var(--border);border-radius:5px;background:var(--surface);color:var(--text);font:11px var(--mono);white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s}
+.nav-dot:hover::after{opacity:1}
+.wrap{width:min(100%,var(--content));margin-inline:auto;padding:28px var(--gutter) 32px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:clamp(28px,5vw,56px)}
+.brand{display:inline-flex;align-items:center;gap:11px;text-decoration:none;font:600 13px var(--mono);letter-spacing:.08em}
+.brand-mark{display:grid;width:35px;height:35px;place-items:center;border:1px solid rgba(208,166,107,.55);border-radius:10px;color:var(--accent);font:600 12px var(--mono)}
+.toolbar{display:flex;align-items:center;gap:8px}
+.tool-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font:500 12px var(--body);cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
+.tool-button:hover{transform:translateY(-1px);border-color:var(--accent);background:var(--surface-raised)}
+.tool-button svg{width:17px;height:17px;flex:none;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.hero{padding-bottom:var(--section-space)}
+.hero-gallery{display:grid;grid-template-columns:minmax(0,1.33fr) minmax(0,3.2fr);gap:0;height:clamp(190px,19.5vw,230px);overflow:hidden;border:1px solid var(--border);border-radius:18px;background:var(--surface)}
+.hero-photo{position:relative;min-width:0;min-height:0;overflow:hidden;background:linear-gradient(145deg,var(--surface-raised),var(--navy))}
+.hero-photo img{display:block;width:100%;height:100%;object-fit:contain}
+.hero-photo-portrait img{object-fit:contain;object-position:center}
+.hero-photo-cover img{object-fit:contain;object-position:center}
+.hero-photo::after{position:absolute;inset:0;content:"";pointer-events:none;background:linear-gradient(180deg,transparent 58%,rgba(11,31,58,.28))}
+.hero-photo-portrait{border-inline-end:1px solid var(--border)}
+.hero-photo-cover{background:var(--navy)}
+.hero-content{position:relative;max-width:790px;margin:-34px 0 0;padding:0 clamp(16px,4vw,48px)}
+.hero-kicker{display:flex;align-items:center;gap:9px;margin-bottom:14px;color:var(--success);font:500 12px var(--mono);letter-spacing:.04em}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--success);box-shadow:0 0 0 4px color-mix(in srgb,var(--success) 16%,transparent)}
+.hero-name{margin:0;color:var(--text);font:600 clamp(36px,7vw,74px)/1.14 var(--display);letter-spacing:-.045em;overflow-wrap:anywhere}
+.hero-title{margin:8px 0 0;color:var(--accent);font:500 clamp(15px,2vw,20px)/1.5 var(--special)}
+.hero-title::before{content:"// ";color:var(--text-subtle);font:400 .85em var(--mono)}
+.hero-bio{max-width:65ch;margin:18px 0 0;color:var(--text-muted);font-size:clamp(15px,1.7vw,18px);line-height:1.95}
+.hero-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.hero-link{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 15px;border:1px solid var(--border);border-radius:7px;background:var(--surface);color:var(--text);font-size:13px;font-weight:600;text-decoration:none;transition:transform .2s,border-color .2s,background .2s}
+.hero-link:hover{transform:translateY(-2px);border-color:var(--accent);background:var(--surface-raised)}
+.hero-link-primary{border-color:var(--accent);background:var(--accent);color:var(--navy)}
+.hero-link-primary:hover{background:var(--accent-strong)}
+.hero-link svg,.proj-arrow,.inline-arrow{width:16px;height:16px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.stats{padding:0 0 var(--section-space)}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat-item{position:relative;overflow:hidden;padding:22px 18px;border:1px solid var(--border);border-radius:12px;background:var(--surface);text-align:center}
+.stat-item::before{position:absolute;inset-block-start:0;inset-inline:18px;height:2px;content:"";background:linear-gradient(90deg,var(--ocean),var(--gold))}
+.stat-num{display:block;color:var(--accent);font:600 clamp(26px,4vw,38px)/1.2 var(--display)}
+.stat-lbl{margin-top:7px;color:var(--text-muted);font-size:13px}
+.section{padding-block:0 var(--section-space)}
+.section-head{display:flex;align-items:center;gap:14px;margin-bottom:25px}
+.section-num{color:var(--accent);font:500 12px var(--mono);letter-spacing:.08em}
+.section-title{margin:0;color:var(--text);font:600 clamp(21px,3vw,30px)/1.4 var(--display)}
+.section-code{color:var(--text-subtle);font:12px var(--mono)}
+.section-rule{flex:1;height:1px;background:var(--border)}
+.about-box{position:relative;overflow:hidden;padding:clamp(23px,4vw,38px);border:1px solid var(--border);border-radius:14px;background:linear-gradient(110deg,var(--surface),var(--surface-soft))}
+.about-box::before{position:absolute;inset-block:0;inset-inline-start:0;width:3px;content:"";background:linear-gradient(var(--gold),var(--ocean))}
+.about-corner{position:absolute;inset-block-start:14px;inset-inline-end:18px;color:var(--text-subtle);font:10px var(--mono);letter-spacing:.08em}
+.about-text{max-width:72ch;margin:0;color:var(--text-muted);font-size:clamp(15px,1.8vw,18px);line-height:2}
+.skills-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.skill-item{padding:18px;border:1px solid var(--border);border-radius:13px;background:var(--surface);transition:transform .2s,border-color .2s,background .2s}
+.skill-item:hover{transform:translateY(-3px);border-color:var(--steel);background:var(--surface-raised)}
+.skill-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.skill-name{color:var(--text);font:500 14px var(--body)}
+.skill-pct{color:var(--accent);font:600 13px var(--mono);direction:ltr}
+.skill-visual{position:relative;display:grid;min-height:98px;place-items:center;overflow:hidden;border:1px solid var(--border);border-radius:9px}
+.skill-visual::before,.skill-visual::after{position:absolute;inset:0;content:"";pointer-events:none}
+.skill-desert .skill-visual{background:linear-gradient(160deg,#DCC9A8 0%,#B58B58 54%,#805A3D 100%)}
+.skill-desert .skill-visual::before{inset:auto -12% -48% -12%;height:90%;border-radius:50%;background:linear-gradient(180deg,rgba(245,239,227,.52),rgba(181,139,88,.12));transform:rotate(-8deg)}
+.skill-desert .skill-visual::after{inset:auto -12% -63%;height:90%;border-radius:50%;background:rgba(11,31,58,.12);transform:rotate(8deg)}
+.skill-ocean .skill-visual{background:linear-gradient(145deg,#52758F 0%,#245477 42%,#0B1F3A 100%)}
+.skill-ocean .skill-visual::before{inset:56% -10% -38%;border-radius:50%;background:rgba(130,153,170,.22);transform:rotate(-8deg)}
+.skill-ocean .skill-visual::after{inset:67% -10% -48%;border-radius:50%;background:rgba(11,31,58,.52);transform:rotate(7deg)}
+.skill-transition .skill-visual{background:linear-gradient(145deg,#DCC9A8 0%,#B58B58 31%,#52758F 68%,#0B1F3A 100%)}
+.skill-transition .skill-visual::before{inset:51% -10% -45%;border-radius:50%;background:linear-gradient(180deg,rgba(245,239,227,.32),rgba(11,31,58,.4));transform:rotate(-5deg)}
+.skill-icon{position:relative;z-index:1;display:grid;width:48px;height:48px;place-items:center;border:1px solid rgba(245,239,227,.64);border-radius:50%;background:rgba(11,31,58,.68);color:var(--ivory);box-shadow:0 5px 18px rgba(11,31,58,.24)}
+.skill-icon svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.skill-track{height:5px;margin-top:14px;overflow:hidden;border-radius:8px;background:var(--surface-soft)}
+.skill-fill{height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,var(--steel),var(--gold));transition:width 1s cubic-bezier(.2,.7,.2,1)}
+.skill-desert .skill-fill{background:linear-gradient(90deg,#B58B58,#D0A66B)}
+.skill-ocean .skill-fill{background:linear-gradient(90deg,#245477,#8299AA)}
+.skill-transition .skill-fill{background:linear-gradient(90deg,#B58B58,#52758F)}
+.projects-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:15px}
+.proj-card{position:relative;display:flex;min-height:220px;flex-direction:column;padding:23px;border:1px solid var(--border);border-radius:13px;background:var(--surface);text-decoration:none;transition:transform .2s,border-color .2s,background .2s}
+.proj-card:hover{transform:translateY(-3px);border-color:var(--steel);background:var(--surface-raised)}
+.proj-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.proj-index{color:var(--text-subtle);font:12px var(--mono)}
+.proj-arrow{color:var(--accent);transition:transform .2s}
+.proj-card:hover .proj-arrow{transform:translate(3px,-3px)}
+.proj-name{margin:0 0 9px;color:var(--text);font:500 17px var(--display)}
+.proj-desc{flex:1;margin:0 0 17px;color:var(--text-muted);font-size:14px;line-height:1.8}
+.tags{display:flex;flex-wrap:wrap;gap:7px}
+.tag{padding:4px 9px;border:1px solid var(--border);border-radius:99px;background:var(--surface-soft);color:var(--text-muted);font:11px var(--mono)}
+.certs-list{display:grid;gap:12px}
+.cert-card{display:grid;grid-template-columns:46px minmax(0,1fr);align-items:start;gap:16px;padding:20px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.cert-icon{display:grid;width:44px;height:44px;place-items:center;border:1px solid rgba(208,166,107,.45);border-radius:11px;background:rgba(208,166,107,.1);color:var(--accent)}
+.cert-icon svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.cert-title{margin:0 0 5px;color:var(--text);font:500 15px var(--display)}
+.cert-meta{margin-bottom:8px;color:var(--accent);font-size:12px}
+.cert-desc{margin:0;color:var(--text-muted);font-size:13px;line-height:1.8}
+.article-cta{display:block;text-decoration:none;transition:transform .2s,border-color .2s}
+.article-cta:hover{transform:translateY(-2px);border-color:var(--steel)}
+.article-action{display:inline-flex;align-items:center;gap:8px;margin-top:14px;color:var(--accent);font-weight:600}
+.inline-arrow{width:17px;height:17px}
+footer{padding:24px 0 8px;border-top:1px solid var(--border);text-align:center}
+.footer-name{margin-bottom:4px;color:var(--text-muted);font:500 12px var(--mono);letter-spacing:.12em}
+.footer-copy{color:var(--text-subtle);font:10px var(--mono);letter-spacing:.07em}
+.reveal{opacity:0;transform:translateY(16px);transition:opacity .65s ease,transform .65s ease}
+.reveal.visible{opacity:1;transform:translateY(0)}
+@media(max-width:720px){
   .nav-dots{display:none}
-  body{cursor:auto}
-  .cursor,.cursor-ring{display:none}
+  .wrap{padding-top:18px}
+  .hero-gallery{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;height:auto;gap:7px}
+  .hero-photo-portrait{aspect-ratio:4/3;border-inline-end:0;border-bottom:1px solid var(--border)}
+  .hero-photo-cover{aspect-ratio:3.2/1}
+  .hero-content{margin-top:-22px}
+  .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-
-@media (max-width:480px) {
-  .hero-name{font-size:clamp(34px,13vw,48px);letter-spacing:-1px}
-  .proj-card,.cert-card,.stat-item,.about-box{padding:var(--card-py) var(--card-px);}
-  .cert-card{grid-template-columns:40px 1fr}
-  .cert-icon{width:40px;height:40px;font-size:16px}
+@media(max-width:480px){
+  :root{--gutter:18px;--section-space:62px}
+  .topbar{align-items:flex-start}
+  .brand{gap:8px;font-size:11px}
+  .brand-mark{width:32px;height:32px}
+  .toolbar{gap:6px}
+  .tool-button{min-height:38px;padding:7px 9px;font-size:11px}
+  .tool-button svg{width:15px;height:15px}
+  .hero-gallery{gap:5px;border-radius:13px}
+  .hero-content{margin-top:-14px;padding-inline:5px}
+  .hero-name{font-size:clamp(34px,10vw,48px)}
+  .hero-bio{margin-top:13px}
+  .hero-links{gap:8px}
+  .hero-link{min-height:41px;padding:9px 11px;font-size:12px}
+  .section-head{gap:9px}
+  .section-code{font-size:10px}
+  .stats-grid{gap:9px}
+  .stat-item{padding:18px 10px}
+  .cert-card{grid-template-columns:38px minmax(0,1fr);gap:12px;padding:16px}
+  .cert-icon{width:38px;height:38px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .reveal{opacity:1;transform:none}
 }
 </style>
 </head>
 <body>
-
-<div class="cursor" id="cursor"></div>
-<div class="cursor-ring" id="cursorRing"></div>
-<div class="grid-bg"></div>
-<div class="orb orb-1"></div>
-<div class="orb orb-2"></div>
-<div class="scroll-bar" id="scrollBar"></div>
-
-<nav class="nav-dots">
-  <div class="nav-dot active" data-target="hero" data-label="home" onclick="goTo('hero')"></div>
-  {% if stats %}<div class="nav-dot" data-target="stats" data-label="stats" onclick="goTo('stats')"></div>{% endif %}
-  <div class="nav-dot" data-target="about" data-label="about" onclick="goTo('about')"></div>
-  {% if skills %}<div class="nav-dot" data-target="skills" data-label="skills" onclick="goTo('skills')"></div>{% endif %}
-  {% if projects %}<div class="nav-dot" data-target="projects" data-label="projects" onclick="goTo('projects')"></div>{% endif %}
-  {% if certs %}<div class="nav-dot" data-target="certs" data-label="certs" onclick="goTo('certs')"></div>{% endif %}
-  <div class="nav-dot" data-target="articles" data-label="articles" onclick="goTo('articles')"></div>
+<div class="scroll-bar" id="scrollBar" aria-hidden="true"></div>
+<nav class="nav-dots" aria-label="أقسام الملف الشخصي" data-i18n-aria="sectionsLabel">
+  <button class="nav-dot active" type="button" data-target="hero" data-label="home" data-i18n-label="navHome" aria-label="الصفحة الرئيسية" onclick="goTo('hero')"></button>
+  {% if stats %}<button class="nav-dot" type="button" data-target="stats" data-label="stats" data-i18n-label="navStats" aria-label="الإحصاءات" onclick="goTo('stats')"></button>{% endif %}
+  <button class="nav-dot" type="button" data-target="about" data-label="about" data-i18n-label="navAbout" aria-label="من أنا" onclick="goTo('about')"></button>
+  {% if skills %}<button class="nav-dot" type="button" data-target="skills" data-label="skills" data-i18n-label="navSkills" aria-label="المهارات" onclick="goTo('skills')"></button>{% endif %}
+  {% if projects %}<button class="nav-dot" type="button" data-target="projects" data-label="projects" data-i18n-label="navProjects" aria-label="المشاريع" onclick="goTo('projects')"></button>{% endif %}
+  {% if certs %}<button class="nav-dot" type="button" data-target="certs" data-label="certs" data-i18n-label="navCerts" aria-label="الشهادات والخبرات" onclick="goTo('certs')"></button>{% endif %}
+  <button class="nav-dot" type="button" data-target="articles" data-label="articles" data-i18n-label="navArticles" aria-label="المنشورات" onclick="goTo('articles')"></button>
 </nav>
 
 <main class="wrap">
-
-  <!-- ── Hero ────────────────────────────────────────────────────────────── -->
-  <section id="hero">
-    <div class="hero-cover"></div>
-    <div class="hero-identity">
-      <img src="{{ url_for('static', filename='images/profile.jpg') }}" alt="{{ info.get('name','SAP1O') }}" class="hero-avatar" onerror="this.parentElement.style.display='none'">
+  <header class="topbar">
+    <a class="brand" href="#hero" aria-label="SADIM NETWORK">
+      <span class="brand-mark" aria-hidden="true">SN</span>
+      <span>SADIM NETWORK</span>
+    </a>
+    <div class="toolbar">
+      <button class="tool-button" id="languageToggle" type="button" aria-label="Switch language to English">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"></path></svg>
+        <span id="languageLabel">English</span>
+      </button>
+      <button class="tool-button" id="themeToggle" type="button" aria-label="التبديل إلى الوضع النهاري">
+        <svg id="themeIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path></svg>
+        <span id="themeLabel" data-i18n="themeLight">الوضع النهاري</span>
+      </button>
     </div>
+  </header>
 
-    {% if info.get('available') == 'true' %}
-    <div class="status-line">
-      <div class="dot-live"></div>
-      <span class="status-txt">Available for work</span>
+  <section id="hero" class="hero">
+    <div class="hero-gallery" aria-label="صور الملف الشخصي" data-i18n-aria="photosLabel">
+      <div class="hero-photo hero-photo-portrait">
+        <img src="{{ url_for('static', filename='images/profile.jpg') }}" alt="{{ info.get('name','SAP1O') }}" fetchpriority="high">
+      </div>
+      <div class="hero-photo hero-photo-cover">
+        <img src="{{ url_for('static', filename='images/profile_cover.jpg') }}" alt="" fetchpriority="high">
+      </div>
     </div>
-    {% endif %}
-
-    <h1 class="hero-name">{{ info.get('name','SAP1O') }}<span class="underscore">_</span></h1>
-    <div class="hero-sub">{{ info.get('title','Backend Developer') }}</div>
-    <p class="hero-bio">{{ info.get('tagline','') }}</p>
-
-    <div class="hero-links">
-      {% if info.get('github') %}<a href="{{ info.get('github') }}" target="_blank" rel="noreferrer" class="hero-link hl-secondary">GitHub ↗</a>{% endif %}
-      {% if info.get('telegram') %}<a href="{{ info.get('telegram') }}" target="_blank" rel="noreferrer" class="hero-link hl-primary">Telegram ↗</a>{% endif %}
-      {% if info.get('website') %}<a href="{{ info.get('website') }}" target="_blank" rel="noreferrer" class="hero-link hl-ghost">sadim.cloud ↗</a>{% endif %}
+    <div class="hero-content">
+      {% if info.get('available') == 'true' %}
+      <div class="hero-kicker"><span class="status-dot" aria-hidden="true"></span><span data-i18n="available">متاح للعمل</span></div>
+      {% endif %}
+      <h1 class="hero-name">{{ info.get('name','SAP1O') }}</h1>
+      <p class="hero-title" dir="auto">{{ info.get('title','Backend Developer') }}</p>
+      {% if info.get('tagline') %}<p class="hero-bio" dir="auto">{{ info.get('tagline','') }}</p>{% endif %}
+      <div class="hero-links">
+        {% if info.get('github') %}<a href="{{ info.get('github') }}" target="_blank" rel="noopener noreferrer" class="hero-link">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 6v-3.9a3.4 3.4 0 0 0-.9-2.7c3-.3 6.1-1.5 6.1-6.7a5.2 5.2 0 0 0-1.4-3.6 4.8 4.8 0 0 0-.1-3.6s-1.2-.4-3.9 1.4a13.5 13.5 0 0 0-7.1 0C5 1.1 3.8 1.5 3.8 1.5a4.8 4.8 0 0 0-.1 3.6 5.2 5.2 0 0 0-1.4 3.6c0 5.2 3.1 6.4 6.1 6.7a3.4 3.4 0 0 0-.9 2.7V22"></path></svg>
+          <span>GitHub</span><span aria-hidden="true">↗</span>
+        </a>{% endif %}
+        {% if info.get('telegram') %}<a href="{{ info.get('telegram') }}" target="_blank" rel="noopener noreferrer" class="hero-link hero-link-primary">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"></path><path d="M22 2 11 13"></path></svg>
+          <span>Telegram</span><span aria-hidden="true">↗</span>
+        </a>{% endif %}
+        {% if info.get('website') %}<a href="{{ info.get('website') }}" target="_blank" rel="noopener noreferrer" class="hero-link">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"></path></svg>
+          <span>sadim.cloud</span><span aria-hidden="true">↗</span>
+        </a>{% endif %}
+      </div>
     </div>
   </section>
 
-  <!-- ── Stats ───────────────────────────────────────────────────────────── -->
   {% if stats %}
-  <section id="stats">
-    <div class="stats-grid reveal">
+  <section id="stats" class="stats" aria-label="إحصاءات الملف الشخصي" data-i18n-aria="statsLabel">
+    <div class="stats-grid">
       {% for s in stats %}
-      <div class="stat-item">
-        <span class="stat-num">{{ s.value }}</span>
-        <div class="stat-lbl">{{ s.label }}</div>
-      </div>
+      <div class="stat-item reveal"><span class="stat-num">{{ s.value }}</span><div class="stat-lbl" dir="auto">{{ s.label }}</div></div>
       {% endfor %}
     </div>
   </section>
   {% endif %}
 
-  <!-- ── About ───────────────────────────────────────────────────────────── -->
-  <section id="about" class="sec">
-    <div class="sec-head reveal">
-      <span class="sec-num">01</span>
-      <h2 class="sec-title">من أنا</h2>
-      <span class="sec-code">about()</span>
-      <div class="sec-line"></div>
-    </div>
-    <div class="about-box reveal">
-      <span class="about-corner">README.md</span>
-      <p class="about-text">{{ info.get('bio','') }}</p>
-    </div>
+  <section id="about" class="section">
+    <div class="section-head reveal"><span class="section-num">01</span><h2 class="section-title" data-i18n="aboutTitle">من أنا</h2><span class="section-code" dir="ltr">about()</span><span class="section-rule"></span></div>
+    <div class="about-box reveal"><span class="about-corner">README.md</span><p class="about-text" dir="auto">{{ info.get('bio','') }}</p></div>
   </section>
 
-  <!-- ── Skills ──────────────────────────────────────────────────────────── -->
   {% if skills %}
-  <section id="skills" class="sec">
-    <div class="sec-head reveal">
-      <span class="sec-num">02</span>
-      <h2 class="sec-title">المهارات</h2>
-      <span class="sec-code">skills[]</span>
-      <div class="sec-line"></div>
-    </div>
+  <section id="skills" class="section">
+    <div class="section-head reveal"><span class="section-num">02</span><h2 class="section-title" data-i18n="skillsTitle">المهارات</h2><span class="section-code" dir="ltr">skills[]</span><span class="section-rule"></span></div>
     <div class="skills-grid">
       {% for s in skills %}
-      <div class="skill-item reveal" style="transition-delay:{{ loop.index0 * 60 }}ms">
-        <div class="skill-header">
-          <span class="skill-name">{{ s.name }}</span>
-          <span class="skill-pct">{{ s.level }}%</span>
+      {% if s.level|int < 50 %}{% set skill_theme = 'skill-desert' %}
+      {% elif s.level|int <= 60 %}{% set skill_theme = 'skill-transition' %}
+      {% else %}{% set skill_theme = 'skill-ocean' %}{% endif %}
+      <article class="skill-item reveal {{ skill_theme }}" style="transition-delay:{{ loop.index0 * 50 }}ms">
+        <div class="skill-header"><span class="skill-name" dir="auto">{{ s.name }}</span><span class="skill-pct">{{ s.level }}%</span></div>
+        <div class="skill-visual" role="img" aria-label="{{ s.name }} — {{ s.level }}%">
+          <span class="skill-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m8 8-4 4 4 4m8-8 4 4-4 4m-3-11-2 14"></path></svg></span>
         </div>
-        <div class="skill-track">
-          <div class="skill-fill" data-width="{{ s.level }}"></div>
-        </div>
-      </div>
+        <div class="skill-track" role="progressbar" aria-label="{{ s.name }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ s.level }}"><div class="skill-fill" data-width="{{ s.level }}"></div></div>
+      </article>
       {% endfor %}
     </div>
   </section>
   {% endif %}
 
-  <!-- ── Projects ────────────────────────────────────────────────────────── -->
   {% if projects %}
-  <section id="projects" class="sec">
-    <div class="sec-head reveal">
-      <span class="sec-num">03</span>
-      <h2 class="sec-title">المشاريع</h2>
-      <span class="sec-code">projects.live</span>
-      <div class="sec-line"></div>
-    </div>
+  <section id="projects" class="section">
+    <div class="section-head reveal"><span class="section-num">03</span><h2 class="section-title" data-i18n="projectsTitle">المشاريع</h2><span class="section-code" dir="ltr">projects.live</span><span class="section-rule"></span></div>
     <div class="projects-list">
       {% for p in projects %}
-      <a href="{{ p.url or '#' }}" target="_blank" rel="noreferrer"
-         class="proj-card reveal" style="transition-delay:{{ loop.index0 * 80 }}ms">
-        <div class="proj-card-top">
-          <span class="proj-index">0{{ loop.index }}</span>
-          <span class="proj-arrow">↗</span>
-        </div>
-        <div class="proj-name">{{ p.name }}</div>
-        <p class="proj-desc">{{ p.desc or '' }}</p>
-        {% if p.tags %}
-        <div class="tags">
-          {% for tag in p.tags.split(',') %}<span class="tag">{{ tag.strip() }}</span>{% endfor %}
-        </div>
-        {% endif %}
+      <a href="{{ p.url or '#' }}" target="_blank" rel="noopener noreferrer" class="proj-card reveal" style="transition-delay:{{ loop.index0 * 60 }}ms">
+        <div class="proj-card-top"><span class="proj-index">0{{ loop.index }}</span><svg class="proj-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"></path></svg></div>
+        <h3 class="proj-name" dir="auto">{{ p.name }}</h3>
+        <p class="proj-desc" dir="auto">{{ p.desc or '' }}</p>
+        {% if p.tags %}<div class="tags">{% for tag in p.tags.split(',') %}<span class="tag">{{ tag.strip() }}</span>{% endfor %}</div>{% endif %}
       </a>
       {% endfor %}
     </div>
   </section>
   {% endif %}
 
-  <!-- ── Certificates ────────────────────────────────────────────────────── -->
   {% if certs %}
-  <section id="certs" class="sec">
-    <div class="sec-head reveal">
-      <span class="sec-num">04</span>
-      <h2 class="sec-title">الشهادات والخبرات</h2>
-      <span class="sec-code">certificates[]</span>
-      <div class="sec-line"></div>
-    </div>
+  <section id="certs" class="section">
+    <div class="section-head reveal"><span class="section-num">04</span><h2 class="section-title" data-i18n="certsTitle">الشهادات والخبرات</h2><span class="section-code" dir="ltr">certificates[]</span><span class="section-rule"></span></div>
     <div class="certs-list">
       {% for c in certs %}
-      <div class="cert-card reveal" style="transition-delay:{{ loop.index0 * 80 }}ms">
-        <div class="cert-icon">🏅</div>
-        <div>
-          <div class="cert-title">{{ c.title }}</div>
-          <div class="cert-meta">{{ c.issuer }} · {{ c.date }}</div>
-          {% if c.desc %}<p class="cert-desc">{{ c.desc }}</p>{% endif %}
-        </div>
-      </div>
+      <article class="cert-card reveal" style="transition-delay:{{ loop.index0 * 60 }}ms">
+        <span class="cert-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"></circle><path d="m8.2 13-1.1 9 4.9-3 4.9 3-1.1-9"></path><path d="m9.5 8 1.7 1.7L14.8 6"></path></svg></span>
+        <div><h3 class="cert-title" dir="auto">{{ c.title }}</h3><div class="cert-meta" dir="auto">{{ c.issuer }} · {{ c.date }}</div>{% if c.desc %}<p class="cert-desc" dir="auto">{{ c.desc }}</p>{% endif %}</div>
+      </article>
       {% endfor %}
     </div>
   </section>
   {% endif %}
 
-  <!-- ── Articles CTA ────────────────────────────────────────────────────── -->
-  <section id="articles" class="sec">
-    <div class="sec-head reveal">
-      <span class="sec-num">05</span>
-      <h2 class="sec-title">المنشورات</h2>
-      <span class="sec-code">articles()</span>
-      <div class="sec-line"></div>
-    </div>
+  <section id="articles" class="section">
+    <div class="section-head reveal"><span class="section-num">05</span><h2 class="section-title" data-i18n="articlesTitle">المنشورات</h2><span class="section-code" dir="ltr">articles()</span><span class="section-rule"></span></div>
     <a href="{{ url_for('profile_bp.profile_articles_public') }}" class="about-box article-cta reveal">
       <span class="about-corner">articles.md</span>
-      <p class="about-text">كتابات ومقالات تقنية — تجارب بناء حقيقية، مو شرح نظري. <span style="color:var(--accent2)">اقرأ المنشورات ↗</span></p>
+      <p class="about-text" data-i18n="articlesDescription">كتابات ومقالات تقنية — تجارب بناء حقيقية، مو شرح نظري.</p>
+      <span class="article-action"><span data-i18n="readArticles">اقرأ المنشورات</span><svg class="inline-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"></path></svg></span>
     </a>
   </section>
 
-  <footer>
-    <div class="footer-name">{{ info.get('name','SAP1O') }}</div>
-    <div class="footer-copy">SADIM NETWORK · 2025 · ALL RIGHTS RESERVED</div>
-  </footer>
-
+  <footer><div class="footer-name">{{ info.get('name','SAP1O') }}</div><div class="footer-copy" data-i18n="copyright">SADIM NETWORK · 2025 · ALL RIGHTS RESERVED</div></footer>
 </main>
-
 <script>
-// Cursor
-const cursor = document.getElementById('cursor');
-const ring   = document.getElementById('cursorRing');
-let mx=0,my=0,rx=0,ry=0;
-document.addEventListener('mousemove', e => {
-  mx=e.clientX; my=e.clientY;
-  cursor.style.left=mx+'px'; cursor.style.top=my+'px';
-});
-(function animRing(){
-  rx+=(mx-rx)*.12; ry+=(my-ry)*.12;
-  ring.style.left=rx+'px'; ring.style.top=ry+'px';
-  requestAnimationFrame(animRing);
-})();
-document.querySelectorAll('a,button').forEach(el=>{
-  el.addEventListener('mouseenter',()=>{cursor.style.width='14px';cursor.style.height='14px';ring.style.width='48px';ring.style.height='48px';});
-  el.addEventListener('mouseleave',()=>{cursor.style.width='8px';cursor.style.height='8px';ring.style.width='32px';ring.style.height='32px';});
-});
+const translations={
+  ar:{navHome:'الرئيسية',navStats:'الإحصاءات',navAbout:'من أنا',navSkills:'المهارات',navProjects:'المشاريع',navCerts:'الشهادات',navArticles:'المنشورات',aboutTitle:'من أنا',skillsTitle:'المهارات',projectsTitle:'المشاريع',certsTitle:'الشهادات والخبرات',articlesTitle:'المنشورات',articlesDescription:'كتابات ومقالات تقنية — تجارب بناء حقيقية، مو شرح نظري.',readArticles:'اقرأ المنشورات',available:'متاح للعمل',themeLight:'الوضع النهاري',themeDark:'الوضع الليلي',switchThemeLight:'التبديل إلى الوضع النهاري',switchThemeDark:'التبديل إلى الوضع الليلي',switchLanguage:'التبديل إلى الإنجليزية',sectionsLabel:'أقسام الملف الشخصي',photosLabel:'صور الملف الشخصي',statsLabel:'إحصاءات الملف الشخصي',copyright:'SADIM NETWORK · 2025 · ALL RIGHTS RESERVED'},
+  en:{navHome:'Home',navStats:'Stats',navAbout:'About',navSkills:'Skills',navProjects:'Projects',navCerts:'Certificates',navArticles:'Articles',aboutTitle:'About me',skillsTitle:'Skills',projectsTitle:'Projects',certsTitle:'Certificates & experience',articlesTitle:'Articles',articlesDescription:'Technical writing and articles — real building experiences, not just theory.',readArticles:'Read articles',available:'Available for work',themeLight:'Light mode',themeDark:'Dark mode',switchThemeLight:'Switch to light mode',switchThemeDark:'Switch to dark mode',switchLanguage:'Switch to Arabic',sectionsLabel:'Profile sections',photosLabel:'Profile photographs',statsLabel:'Profile statistics',copyright:'SADIM NETWORK · 2025 · ALL RIGHTS RESERVED'}
+};
+const root=document.documentElement;
+const languageButton=document.getElementById('languageToggle');
+const languageLabel=document.getElementById('languageLabel');
+const themeButton=document.getElementById('themeToggle');
+const themeLabel=document.getElementById('themeLabel');
+let language='ar';
+let theme='dark';
+try{
+  language=localStorage.getItem('profile-language')==='en'?'en':'ar';
+  theme=localStorage.getItem('profile-theme')==='light'?'light':'dark';
+}catch(error){
+  console.warn('Profile preferences could not be loaded from storage.',error);
+}
+function applyLanguage(nextLanguage){
+  language=nextLanguage;
+  root.lang=language;
+  root.dir=language==='ar'?'rtl':'ltr';
+  document.querySelectorAll('[data-i18n]').forEach(element=>{
+    const text=translations[language][element.dataset.i18n];
+    if(text) element.textContent=text;
+  });
+  document.querySelectorAll('[data-i18n-label]').forEach(element=>{
+    const text=translations[language][element.dataset.i18nLabel];
+    if(text){element.dataset.label=text;element.setAttribute('aria-label',text);}
+  });
+  document.querySelectorAll('[data-i18n-aria]').forEach(element=>{
+    const text=translations[language][element.dataset.i18nAria];
+    if(text)element.setAttribute('aria-label',text);
+  });
+  languageLabel.textContent=language==='ar'?'English':'العربية';
+  languageButton.setAttribute('aria-label',translations[language].switchLanguage);
+  themeLabel.textContent=translations[language][theme==='dark'?'themeLight':'themeDark'];
+  themeButton.setAttribute('aria-label',translations[language][theme==='dark'?'switchThemeLight':'switchThemeDark']);
+  try{localStorage.setItem('profile-language',language);}catch(error){console.warn('Profile language preference could not be saved.',error);}
+}
+function applyTheme(nextTheme){
+  theme=nextTheme;
+  root.dataset.theme=theme;
+  const icon=document.getElementById('themeIcon');
+  icon.innerHTML=theme==='dark'
+    ?'<circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path>'
+    :'<path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"></path>';
+  themeLabel.textContent=translations[language][theme==='dark'?'themeLight':'themeDark'];
+  themeButton.setAttribute('aria-label',translations[language][theme==='dark'?'switchThemeLight':'switchThemeDark']);
+  try{localStorage.setItem('profile-theme',theme);}catch(error){console.warn('Profile theme preference could not be saved.',error);}
+}
+languageButton.addEventListener('click',()=>applyLanguage(language==='ar'?'en':'ar'));
+themeButton.addEventListener('click',()=>applyTheme(theme==='dark'?'light':'dark'));
+applyLanguage(language);
+applyTheme(theme);
 
-// Scroll Progress
-window.addEventListener('scroll',()=>{
-  const pct=window.scrollY/(document.body.scrollHeight-window.innerHeight)*100;
-  document.getElementById('scrollBar').style.height=pct+'%';
-  updateDots();
-});
-
-// Nav Dots
-function goTo(id){ document.getElementById(id)?.scrollIntoView({behavior:'smooth'}); }
+function goTo(id){
+  const section=document.getElementById(id);
+  if(section)section.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+}
 function updateDots(){
+  const midpoint=window.innerHeight/2;
+  let active=null;
   document.querySelectorAll('.nav-dot').forEach(dot=>{
-    const sec=document.getElementById(dot.dataset.target);
-    if(!sec) return;
-    const r=sec.getBoundingClientRect();
-    if(r.top<=window.innerHeight/2 && r.bottom>=window.innerHeight/2){
-      document.querySelectorAll('.nav-dot').forEach(d=>d.classList.remove('active'));
-      dot.classList.add('active');
+    const section=document.getElementById(dot.dataset.target);
+    if(section){
+      const bounds=section.getBoundingClientRect();
+      if(bounds.top<=midpoint&&bounds.bottom>=midpoint)active=dot;
     }
   });
+  if(active){
+    document.querySelectorAll('.nav-dot').forEach(dot=>dot.classList.toggle('active',dot===active));
+  }
 }
-
-// Reveal on scroll
+function updateScrollProgress(){
+  const scrollable=document.documentElement.scrollHeight-window.innerHeight;
+  const percent=scrollable>0?Math.min(100,Math.max(0,window.scrollY/scrollable*100)):0;
+  document.getElementById('scrollBar').style.height=percent+'%';
+  updateDots();
+}
+window.addEventListener('scroll',updateScrollProgress,{passive:true});
+window.addEventListener('resize',updateScrollProgress);
 const observer=new IntersectionObserver(entries=>{
-  entries.forEach(e=>{
-    if(e.isIntersecting){
-      e.target.classList.add('visible');
-      e.target.querySelectorAll('.skill-fill').forEach(b=>b.style.width=b.dataset.width+'%');
+  entries.forEach(entry=>{
+    if(entry.isIntersecting){
+      entry.target.classList.add('visible');
+      entry.target.querySelectorAll('.skill-fill').forEach(fill=>fill.style.width=fill.dataset.width+'%');
+      observer.unobserve(entry.target);
     }
   });
 },{threshold:.12});
-document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));
-
-// Trigger skills already in view
-document.querySelectorAll('.skill-fill').forEach(b=>{
-  if(b.getBoundingClientRect().top<window.innerHeight) b.style.width=b.dataset.width+'%';
+document.querySelectorAll('.reveal').forEach(element=>observer.observe(element));
+document.querySelectorAll('.skill-fill').forEach(fill=>{
+  if(fill.getBoundingClientRect().top<window.innerHeight)fill.style.width=fill.dataset.width+'%';
 });
+updateScrollProgress();
 </script>
 </body>
 </html>
