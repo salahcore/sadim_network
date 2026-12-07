@@ -41,7 +41,7 @@ def h(text):
 def site_link(path, campaign, content=None):
     """رابط للموقع مع utm_source=telegram حتى تُنسب الزيارة للبوت في analytics_sessions."""
     from app.config import settings
-    base = (settings.APP_URL or "https://sadim.cloud").rstrip("/")
+    base = (settings.APP_URL or "https://sadim-network.com").rstrip("/")
     params = {"utm_source": "telegram", "utm_medium": "bot", "utm_campaign": campaign}
     if content:
         params["utm_content"] = content

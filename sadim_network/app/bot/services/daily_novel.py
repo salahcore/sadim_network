@@ -83,7 +83,7 @@ def _next_book():
 
 def _build_book_url(book_id):
     from config.settings import APP_URL
-    base = (APP_URL or "https://sadim.cloud").rstrip("/")
+    base = (APP_URL or "https://sadim-network.com").rstrip("/")
     return f"{base}/library/{book_id}"
 
 

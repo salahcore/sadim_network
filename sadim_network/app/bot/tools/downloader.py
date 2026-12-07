@@ -126,7 +126,7 @@ def register(bot, bot_id, enabled_features):
             type_names = {'story': 'الستوري', 'reel': 'الريل', 'post': 'البوست', 'tiktok': 'التيك توك', 'unknown': 'المحتوى'}
             caption = (
                 f"✅ **تم استخراج {type_names.get(content_type, 'المحتوى')}{count_label}**\n"
-                f"🔗 **عبر سديم:** https://sadim.cloud/"
+                f"🔗 **عبر سديم:** https://sadim-network.com/"
             )
             _send_media_files(bot, message.chat.id, files, caption)
             bot.delete_message(message.chat.id, prog_msg.message_id)

@@ -27,6 +27,6 @@ def register(bot, bot_id, enabled_features):
     def make_qr(message):
         parts = message.text.split(maxsplit=1)
         if len(parts) < 2 or not parts[1].strip():
-            bot.reply_to(message, "⚠️ استخدم: /qr <نص أو رابط>\nمثال: /qr https://sadim.cloud")
+            bot.reply_to(message, "⚠️ استخدم: /qr <نص أو رابط>\nمثال: /qr https://sadim-network.com")
             return
         run_qr(bot, message.chat.id, parts[1], bot_id)
