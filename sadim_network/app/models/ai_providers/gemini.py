@@ -69,8 +69,11 @@ class GeminiProvider(BaseProvider):
     supports_tools = True
 
     def __init__(self):
-        self.model = os.getenv("GEMINI_MODEL", "gemini-3.6-flash")
-        self.timeout = int(os.getenv("GEMINI_REQUEST_TIMEOUT", "25"))
+        self.model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+        self.timeout = min(
+            max(int(os.getenv("GEMINI_REQUEST_TIMEOUT", "60")), 1),
+            120,
+        )
 
     def _keys(self) -> list[str]:
         preferred = [
@@ -159,7 +162,7 @@ class GeminiProvider(BaseProvider):
                 })
 
         payload: dict[str, Any] = {
-            "system_instruction": {
+            "systemInstruction": {
                 "parts": [
                     {
                         "text": request.system_prompt
@@ -174,7 +177,16 @@ class GeminiProvider(BaseProvider):
         }
 
         if request.tools and self.supports_tools:
-            payload["tools"] = request.tools
+            payload["tools"] = [
+                {
+                    "functionDeclarations": (
+                        tool.get("functionDeclarations")
+                        or tool.get("function_declarations")
+                        or []
+                    )
+                }
+                for tool in request.tools
+            ]
 
         errors = []
 
@@ -208,16 +220,24 @@ class GeminiProvider(BaseProvider):
                 candidates = raw.get("candidates") or []
 
                 if not candidates:
+                    prompt_feedback = raw.get("promptFeedback", {})
+                    block_reason = prompt_feedback.get("blockReason")
+                    usage = raw.get("usageMetadata") or {}
+                    logger.warning(
+                        "Gemini response has no candidates: model=%s finish_reason=NO_CANDIDATES block_reason=%s tool_calls=0 input_tokens=%s output_tokens=%s",
+                        self.model,
+                        block_reason or "unknown",
+                        usage.get("promptTokenCount", 0),
+                        usage.get("candidatesTokenCount", 0),
+                    )
                     raise RuntimeError(
-                        "Gemini returned no candidates: "
-                        + json.dumps(raw, ensure_ascii=False)[:3000]
+                        "Gemini returned no candidates"
+                        + (f": {block_reason}" if block_reason else "")
                     )
 
-                parts = (
-                    candidates[0]
-                    .get("content", {})
-                    .get("parts", [])
-                )
+                candidate = candidates[0]
+                parts = (candidate.get("content") or {}).get("parts") or []
+                finish_reason = candidate.get("finishReason", "UNKNOWN")
 
                 text = "".join(
                     part.get("text", "")
@@ -225,21 +245,63 @@ class GeminiProvider(BaseProvider):
                     if isinstance(part, dict)
                 ).strip()
 
-                tool_calls = [
-                    part.get("functionCall")
-                    for part in parts
-                    if isinstance(part, dict)
-                    and part.get("functionCall")
-                ]
+                tool_calls = []
+                for part in parts:
+                    function_call = (
+                        part.get("functionCall")
+                        if isinstance(part, dict)
+                        else None
+                    )
+                    if not isinstance(function_call, dict):
+                        continue
+                    args = function_call.get("args", {})
+                    if isinstance(args, str):
+                        try:
+                            args = json.loads(args)
+                        except json.JSONDecodeError:
+                            pass
+                    call = {
+                        "name": function_call.get("name"),
+                        "args": args,
+                    }
+                    if function_call.get("id"):
+                        call["id"] = function_call["id"]
+                    tool_calls.append(call)
 
-                usage = raw.get("usageMetadata", {})
-
+                usage = raw.get("usageMetadata") or {}
                 logger.info(
-                    "Gemini request succeeded: model=%s text=%s tool_calls=%s",
+                    "Gemini response received: model=%s finish_reason=%s tool_calls=%s input_tokens=%s output_tokens=%s",
                     self.model,
-                    bool(text),
+                    finish_reason,
                     len(tool_calls),
+                    usage.get("promptTokenCount", 0),
+                    usage.get("candidatesTokenCount", 0),
                 )
+
+                if finish_reason == "MAX_TOKENS":
+                    raise RuntimeError(
+                        "Gemini response is incomplete: MAX_TOKENS"
+                    )
+                if finish_reason in {
+                    "SAFETY",
+                    "RECITATION",
+                    "BLOCKLIST",
+                    "PROHIBITED_CONTENT",
+                    "SPII",
+                    "IMAGE_SAFETY",
+                    "MALFORMED_FUNCTION_CALL",
+                }:
+                    raise RuntimeError(
+                        f"Gemini response was blocked: {finish_reason}"
+                    )
+                if finish_reason != "STOP":
+                    raise RuntimeError(
+                        f"Gemini ended with unsupported finish reason: {finish_reason}"
+                    )
+                if not text and not tool_calls:
+                    raise RuntimeError(
+                        f"Gemini returned no text or function calls: {finish_reason}"
+                    )
 
                 return ChatResponse(
                     text=text,
@@ -259,10 +321,15 @@ class GeminiProvider(BaseProvider):
 
             except Exception as exc:
                 error_message = str(exc)
+                for api_key in keys:
+                    error_message = error_message.replace(
+                        api_key,
+                        "[REDACTED]",
+                    )
 
                 errors.append(error_message)
 
-                logger.exception(
+                logger.error(
                     "Gemini request failed: model=%s key=%s/%s error=%s",
                     self.model,
                     key_index,

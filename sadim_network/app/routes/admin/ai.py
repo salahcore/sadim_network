@@ -1,5 +1,18 @@
+import csv
+import io
 import json
-from flask import render_template, request, session, redirect, url_for, flash
+from datetime import date, timedelta
+from flask import (
+    Response,
+    abort,
+    render_template,
+    request,
+    session,
+    stream_with_context,
+    redirect,
+    url_for,
+    flash,
+)
 from app.db.sadim_db import get_db_connection
 from app.routes.admin.admin import admin_bp
 from app.utlis.login_required import login_required
@@ -7,24 +20,129 @@ from app.utlis.permissions import admin_required
 from app.models.ai_quota import AIQuota
 
 
+AI_CONVERSATIONS_PER_PAGE = 50
+
+
+def _conversation_filters():
+    filters = {
+        'query': request.args.get('q', '').strip()[:200],
+        'status': request.args.get('status', '').strip(),
+        'user_id': request.args.get('user_id', '').strip(),
+        'date_from': request.args.get('date_from', '').strip(),
+        'date_to': request.args.get('date_to', '').strip(),
+    }
+    if filters['status'] and filters['status'] not in {'success', 'fallback'}:
+        abort(400, description='حالة المحادثة غير صالحة.')
+    if filters['user_id']:
+        if not filters['user_id'].isdigit():
+            abort(400, description='معرف المستخدم غير صالح.')
+        user_id = int(filters['user_id'])
+        if user_id < 1 or user_id > 2147483647:
+            abort(400, description='معرف المستخدم غير صالح.')
+
+    parsed_dates = {}
+    for key in ('date_from', 'date_to'):
+        if not filters[key]:
+            parsed_dates[key] = None
+            continue
+        try:
+            parsed_dates[key] = date.fromisoformat(filters[key])
+        except ValueError:
+            abort(400, description='صيغة التاريخ غير صالحة.')
+    if (
+        parsed_dates['date_from']
+        and parsed_dates['date_to']
+        and parsed_dates['date_from'] > parsed_dates['date_to']
+    ):
+        abort(400, description='نطاق التاريخ غير صالح.')
+    if parsed_dates['date_to'] == date.max:
+        abort(400, description='نطاق التاريخ غير صالح.')
+
+    clauses = []
+    params = []
+    if filters['query']:
+        pattern = f"%{filters['query']}%"
+        clauses.append("""(
+            u.username ILIKE %s OR u.name ILIKE %s OR c.title ILIKE %s
+            OR EXISTS (
+                SELECT 1 FROM ai_messages search_message
+                WHERE search_message.conversation_id = c.id
+                  AND to_tsvector('simple', search_message.content)
+                      @@ plainto_tsquery('simple', %s)
+            )
+        )""")
+        params.extend([pattern] * 3)
+        params.append(filters['query'])
+    if filters['status']:
+        clauses.append('c.status = %s')
+        params.append(filters['status'])
+    if filters['user_id']:
+        clauses.append('c.user_id = %s')
+        params.append(int(filters['user_id']))
+    if parsed_dates['date_from']:
+        clauses.append('c.created_at >= %s')
+        params.append(parsed_dates['date_from'])
+    if parsed_dates['date_to']:
+        clauses.append('c.created_at < %s')
+        params.append(parsed_dates['date_to'] + timedelta(days=1))
+
+    return filters, ' AND '.join(clauses) if clauses else 'TRUE', params
+
+
+def _csv_safe(value):
+    if value is None:
+        return ''
+    if hasattr(value, 'isoformat'):
+        return value.isoformat()
+    value = str(value)
+    if value.lstrip().startswith(('=', '+', '-', '@', '\t', '\r')):
+        return "'" + value
+    return value
+
+
 @admin_bp.route('/ai-conversations')
 @login_required
 @admin_required
 def ai_conversations():
-    query = request.args.get('q', '').strip()
-    status = request.args.get('status', '').strip()
+    filters, where_sql, params = _conversation_filters()
+    page = max(request.args.get('page', 1, type=int) or 1, 1)
     conn = get_db_connection()
     try:
         cur = conn.cursor()
-        pattern = f'%{query}%'
-        cur.execute("""SELECT c.id, c.title, c.created_at, c.updated_at, u.id, u.username, u.name, c.status,
-                   COALESCE(m.message_count, 0) AS message_count, COALESCE(us.tokens, 0) AS tokens, c.visitor_id
-                       FROM ai_conversations c LEFT JOIN users u ON u.id = c.user_id
-                   LEFT JOIN (SELECT conversation_id, COUNT(*) AS message_count FROM ai_messages GROUP BY conversation_id) m ON m.conversation_id = c.id
-                   LEFT JOIN (SELECT conversation_id, SUM(input_tokens + output_tokens) AS tokens FROM ai_usage GROUP BY conversation_id) us ON us.conversation_id = c.id
-                       WHERE (%s = '' OR u.username ILIKE %s OR u.name ILIKE %s OR c.title ILIKE %s)
-                       AND (%s = '' OR c.status = %s)
-                       ORDER BY c.updated_at DESC LIMIT 100""", (query, pattern, pattern, pattern, status, status))
+        cur.execute(
+            f"""SELECT COUNT(*)
+                FROM ai_conversations c
+                LEFT JOIN users u ON u.id = c.user_id
+                WHERE {where_sql}""",
+            tuple(params),
+        )
+        conversation_total = cur.fetchone()[0]
+        pages = max(
+            (conversation_total + AI_CONVERSATIONS_PER_PAGE - 1)
+            // AI_CONVERSATIONS_PER_PAGE,
+            1,
+        )
+        page = min(page, pages)
+        offset = (page - 1) * AI_CONVERSATIONS_PER_PAGE
+        cur.execute(
+            f"""SELECT c.id, c.title, c.created_at, c.updated_at,
+                       u.id, u.username, u.name, c.status,
+                       COALESCE(m.message_count, 0) AS message_count,
+                       c.visitor_id,
+                       m.last_message_at
+                FROM ai_conversations c
+                LEFT JOIN users u ON u.id = c.user_id
+                LEFT JOIN (
+                    SELECT conversation_id, COUNT(*) AS message_count,
+                           MAX(created_at) AS last_message_at
+                    FROM ai_messages
+                    GROUP BY conversation_id
+                ) m ON m.conversation_id = c.id
+                WHERE {where_sql}
+                ORDER BY COALESCE(m.last_message_at, c.updated_at) DESC, c.id DESC
+                LIMIT %s OFFSET %s""",
+            (*params, AI_CONVERSATIONS_PER_PAGE, offset),
+        )
         rows = cur.fetchall()
         cur.execute("""SELECT COUNT(*) FILTER (WHERE created_at::date = CURRENT_DATE),
                    COUNT(*) FILTER (WHERE created_at >= CURRENT_DATE - INTERVAL '7 days'),
@@ -34,9 +152,114 @@ def ai_conversations():
         total = successful + fallback
         stats = {'today': today, 'week': week, 'successful': successful, 'fallback': fallback,
              'failure_rate': round((fallback / total) * 100, 1) if total else 0}
-        return render_template('dashboard/ai_conversations.html', conversations=rows, query=query, status=status, stats=stats)
+        return render_template(
+            'dashboard/ai_conversations.html',
+            conversations=rows,
+            query=filters['query'],
+            status=filters['status'],
+            user_id=filters['user_id'],
+            date_from=filters['date_from'],
+            date_to=filters['date_to'],
+            page=page,
+            pages=pages,
+            total=conversation_total,
+            stats=stats,
+        )
     finally:
         conn.close()
+
+
+@admin_bp.route('/ai-conversations/export.csv')
+@login_required
+@admin_required
+def ai_conversations_export():
+    filters, where_sql, params = _conversation_filters()
+    conn = get_db_connection()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            """INSERT INTO audit_logs
+               (actor_user_id, action, target_type, ip, metadata)
+               VALUES (%s, 'ai.conversations.export', 'ai_conversation', %s, %s)""",
+            (
+                session['user_id'],
+                request.remote_addr,
+                json.dumps({
+                    'user_id': filters['user_id'] or None,
+                    'status': filters['status'] or None,
+                    'date_from': filters['date_from'] or None,
+                    'date_to': filters['date_to'] or None,
+                }),
+            ),
+        )
+        conn.commit()
+        cur.execute(
+            f"""SELECT c.id,
+                       COALESCE(u.username, 'زائر ' || LEFT(c.visitor_id, 8), 'زائر'),
+                       COALESCE(u.name, ''), c.title, c.created_at,
+                       message_stats.last_message_at,
+                       c.status, COALESCE(message_stats.message_count, 0),
+                       m.role, m.created_at, m.content
+                FROM ai_conversations c
+                LEFT JOIN users u ON u.id = c.user_id
+                LEFT JOIN (
+                    SELECT conversation_id, COUNT(*) AS message_count,
+                           MAX(created_at) AS last_message_at
+                    FROM ai_messages
+                    GROUP BY conversation_id
+                ) message_stats ON message_stats.conversation_id = c.id
+                LEFT JOIN ai_messages m ON m.conversation_id = c.id
+                WHERE {where_sql}
+                ORDER BY COALESCE(message_stats.last_message_at, c.updated_at) DESC,
+                         c.id DESC, m.created_at ASC""",
+            tuple(params),
+        )
+    except Exception:
+        cur.close()
+        conn.close()
+        raise
+
+    def generate_csv():
+        try:
+            output = io.StringIO()
+            writer = csv.writer(output)
+            writer.writerow([
+                'معرف المحادثة',
+                'اسم المستخدم',
+                'الاسم',
+                'عنوان المحادثة',
+                'تاريخ الإنشاء',
+                'تاريخ آخر رسالة',
+                'الحالة',
+                'عدد الرسائل',
+                'دور الرسالة',
+                'تاريخ الرسالة',
+                'محتوى الرسالة',
+            ])
+            yield '\ufeff' + output.getvalue()
+            output.seek(0)
+            output.truncate(0)
+            while True:
+                batch = cur.fetchmany(500)
+                if not batch:
+                    break
+                for row in batch:
+                    writer.writerow([_csv_safe(value) for value in row])
+                yield output.getvalue()
+                output.seek(0)
+                output.truncate(0)
+        finally:
+            cur.close()
+            conn.close()
+
+    return Response(
+        stream_with_context(generate_csv()),
+        mimetype='text/csv',
+        headers={
+            'Content-Disposition': 'attachment; filename="sadeem-ai-conversations.csv"',
+            'Cache-Control': 'no-store',
+        },
+    )
 
 
 @admin_bp.route('/ai-conversations/<int:conversation_id>')

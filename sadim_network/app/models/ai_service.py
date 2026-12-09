@@ -1,12 +1,17 @@
 import json
+import logging
 import os
 import re
+import time
+from collections.abc import Mapping
 from decimal import Decimal
 
 from app.db.sadim_db import get_db_connection
 from app.models.ai_providers import ProviderRouter
 from app.models.ai_quota import AIQuota
 from app.models.ai_providers.base import ChatAttachment, ChatRequest
+
+logger = logging.getLogger(__name__)
 
 SYSTEM_PROMPT = """أنت Sadeem AI، المساعد الذكي داخل شبكة سديم.
 أنت جزء من منظومة سديم ولست خدمة منفصلة عنها.
@@ -204,7 +209,7 @@ def _database_fallback(message):
         suggestions = [f"- [{row['title']}](/library/{row['id']})" for row in books]
         suggestions += [f"- [{row['title']}](/articles/{row['id']})" for row in articles]
         if suggestions:
-            return 'هذه اقتراحات حقيقية من شبكة سديم:\n' + '\n'.join(suggestions)
+            return 'هذه اقتراحات  من شبكة سديم:\n' + '\n'.join(suggestions)
     if any(word in lowered for word in ('كتاب', 'رواية', 'قراءة', 'book')):
         rows = search_library(message, limit=3)
         if rows:
@@ -239,7 +244,44 @@ def _history_to_messages(history_rows):
     return messages
 
 
+MAX_FUNCTION_CALL_ROUNDS = 5
+
+
+def _response_parts(response):
+    candidates = (response.raw or {}).get("candidates") or []
+    if not candidates:
+        return []
+    return (candidates[0].get("content") or {}).get("parts") or []
+
+
+def _finish_reason(response):
+    candidates = (response.raw or {}).get("candidates") or []
+    return candidates[0].get("finishReason", "UNKNOWN") if candidates else "NO_CANDIDATES"
+
+
+def _unavailable_response(message):
+    notice = "تعذّر إكمال الإجابة من Sadeem AI حالياً. يرجى المحاولة مرة أخرى بعد قليل."
+    try:
+        local_answer = _database_fallback(message)
+    except Exception as exc:
+        logger.error(
+            "Sadeem AI local fallback failed: error_type=%s reason=%s",
+            type(exc).__name__,
+            exc,
+        )
+        return notice
+    if local_answer != "ممكن توضح ماذا تقصد؟":
+        return f"{notice}\n\n{local_answer}"
+    return notice
+
+
 def _run_model(messages, page_context=None, attachments=None, preferred_provider=None, user_id=None, tools=True):
+    started_at = time.monotonic()
+    function_rounds = 0
+    tool_names = []
+    input_tokens = 0
+    output_tokens = 0
+    model_name = "unknown"
     context_messages = list(messages)
     if page_context and context_messages:
         safe_context = str(page_context)[:2000]
@@ -255,60 +297,163 @@ def _run_model(messages, page_context=None, attachments=None, preferred_provider
         tools=TOOLS if tools else None,
         attachments=attachments or [],
     )
-    response = router.generate(req, prefer_vision=prefer_vision)
+    try:
+        response = router.generate(req, prefer_vision=prefer_vision)
+        model_name = response.model
+        input_tokens += response.input_tokens
+        output_tokens += response.output_tokens
 
-    # Gemini-style tool loop when function calls are returned
-    if response.tool_calls and response.provider == "gemini":
-        tool_results = []
-        tool_names = []
-        for call in response.tool_calls:
-            name, args = call.get("name"), call.get("args", {}) or {}
-            if name not in TOOL_HANDLERS:
-                continue
-            if name in ("get_user_context", "get_user_favorites", "get_reading_history"):
-                if not user_id:
-                    result = {"error": "guest_no_personal_data"}
-                else:
-                    result = TOOL_HANDLERS[name](user_id=user_id)
-            else:
-                result = TOOL_HANDLERS[name](**args)
-            tool_names.append(name)
-            tool_results.append({"functionResponse": {"name": name, "response": {"result": result}}})
-
-        if tool_results:
-            # Rebuild with Gemini-native parts for follow-up
+        if response.tool_calls and response.provider == "gemini":
             from app.models.ai_providers.gemini import GeminiProvider
-            gemini = GeminiProvider()
-            if gemini.is_configured():
-                gemini_history = []
-                for msg in context_messages:
-                    role = "user" if msg["role"] == "user" else "model"
-                    gemini_history.append({"role": role, "parts": [{"text": msg.get("content", "")}]})
-                parts = response.raw.get("candidates", [{}])[0].get("content", {}).get("parts", [])
-                follow = ChatRequest(
-                    system_prompt=SYSTEM_PROMPT,
-                    messages=gemini_history + [
-                        {"role": "model", "parts": parts},
-                        {"role": "user", "parts": tool_results},
-                    ],
-                    tools=TOOLS,
-                )
-                try:
-                    response = gemini.generate(follow)
-                    response.tool_calls = [{"name": n} for n in tool_names]
-                except Exception:
-                    response.text = _database_fallback(context_messages[-1].get("content", ""))
-                    response.tool_calls = tool_names
 
-    answer = _validate_links(_ground_links(response.text or _database_fallback(context_messages[-1].get("content", ""))))
-    return {
-        "content": answer,
-        "model": response.model,
-        "provider": response.provider,
-        "tools": [c.get("name") if isinstance(c, dict) else c for c in (response.tool_calls or [])],
-        "input_tokens": response.input_tokens,
-        "output_tokens": response.output_tokens,
-    }
+            gemini = GeminiProvider()
+            gemini_history = []
+            for index, msg in enumerate(context_messages):
+                role = "user" if msg.get("role") == "user" else "model"
+                message_attachments = (
+                    attachments or []
+                    if (
+                        index == len(context_messages) - 1
+                        and role == "user"
+                        and not msg.get("parts")
+                    )
+                    else []
+                )
+                gemini_history.append({
+                    "role": role,
+                    "parts": msg.get("parts") or gemini._parts_from_message(
+                        msg,
+                        message_attachments,
+                    ),
+                })
+
+            while response.tool_calls:
+                if function_rounds >= MAX_FUNCTION_CALL_ROUNDS:
+                    raise RuntimeError(
+                        f"Gemini exceeded {MAX_FUNCTION_CALL_ROUNDS} function-call rounds"
+                    )
+
+                model_parts = _response_parts(response)
+                if not model_parts:
+                    raise RuntimeError(
+                        "Gemini returned function calls without response parts"
+                    )
+
+                function_rounds += 1
+                tool_responses = []
+                for call in response.tool_calls:
+                    name = call.get("name")
+                    args = call.get("args", {})
+                    call_id = call.get("id")
+                    tool_names.append(name or "unknown")
+
+                    if not isinstance(args, Mapping):
+                        logger.warning(
+                            "Gemini function call has invalid arguments: model=%s tool=%s",
+                            model_name,
+                            name or "unknown",
+                        )
+                        result = {"error": "invalid_function_arguments"}
+                    elif name not in TOOL_HANDLERS:
+                        logger.warning(
+                            "Gemini requested unknown function: model=%s tool=%s",
+                            model_name,
+                            name or "unknown",
+                        )
+                        result = {"error": "unknown_function"}
+                    else:
+                        try:
+                            if name in (
+                                "get_user_context",
+                                "get_user_favorites",
+                                "get_reading_history",
+                            ):
+                                result = (
+                                    {"error": "guest_no_personal_data"}
+                                    if not user_id
+                                    else TOOL_HANDLERS[name](user_id=user_id)
+                                )
+                            else:
+                                result = TOOL_HANDLERS[name](**args)
+                        except Exception as exc:
+                            error_message = str(exc)
+                            for value in args.values():
+                                if isinstance(value, str) and value:
+                                    error_message = error_message.replace(
+                                        value,
+                                        "[REDACTED]",
+                                    )
+                            logger.error(
+                                "Gemini function execution failed: model=%s tool=%s error_type=%s error=%s",
+                                model_name,
+                                name,
+                                type(exc).__name__,
+                                error_message,
+                            )
+                            result = {"error": "function_execution_failed"}
+
+                    function_response = {
+                        "name": name or "unknown",
+                        "response": {
+                            "result": json.loads(
+                                json.dumps(result, default=_json)
+                            )
+                        },
+                    }
+                    if call_id:
+                        function_response["id"] = call_id
+                    tool_responses.append({
+                        "functionResponse": function_response,
+                    })
+
+                gemini_history.extend([
+                    {"role": "model", "parts": model_parts},
+                    {"role": "user", "parts": tool_responses},
+                ])
+                response = gemini.generate(ChatRequest(
+                    system_prompt=SYSTEM_PROMPT,
+                    messages=list(gemini_history),
+                    tools=TOOLS,
+                ))
+                model_name = response.model
+                input_tokens += response.input_tokens
+                output_tokens += response.output_tokens
+
+        if not (response.text or "").strip():
+            raise RuntimeError(
+                f"Gemini returned no final text: {_finish_reason(response)}"
+                if response.provider == "gemini"
+                else "AI provider returned no final text"
+            )
+
+        answer = _validate_links(_ground_links(response.text))
+        return {
+            "content": answer,
+            "model": response.model,
+            "provider": response.provider,
+            "tools": tool_names,
+            "input_tokens": input_tokens,
+            "output_tokens": output_tokens,
+        }
+    except Exception as exc:
+        logger.error(
+            "Sadeem AI generation failed: model=%s error_type=%s reason=%s",
+            model_name,
+            type(exc).__name__,
+            exc,
+        )
+        raise
+    finally:
+        logger.info(
+            "Sadeem AI generation finished: model=%s finish_reason=%s tool_calls=%s function_call_rounds=%s elapsed_ms=%s input_tokens=%s output_tokens=%s",
+            model_name,
+            _finish_reason(response) if "response" in locals() else "ERROR",
+            len(tool_names),
+            function_rounds,
+            round((time.monotonic() - started_at) * 1000),
+            input_tokens,
+            output_tokens,
+        )
 
 
 def chat(user_id, conversation_id, message, page_context=None, attachments=None, preferred_provider=None):
@@ -350,7 +495,12 @@ def chat(user_id, conversation_id, message, page_context=None, attachments=None,
     try:
         result = _run_model(messages, page_context=page_context, attachments=attachments, preferred_provider=preferred_provider, user_id=user_id)
     except Exception as exc:
-        fallback = _database_fallback(message)
+        logger.error(
+            "Sadeem AI chat failed: error_type=%s reason=%s",
+            type(exc).__name__,
+            exc,
+        )
+        fallback = _unavailable_response(message)
         conn = get_db_connection()
         try:
             cur = conn.cursor()
@@ -397,8 +547,13 @@ def guest_chat(session_messages, message, page_context=None, attachments=None, p
         result = _run_model(messages, page_context=page_context, attachments=attachments, preferred_provider=preferred_provider, user_id=None, tools=True)
         result["persisted"] = False
         return result
-    except Exception:
-        return {"content": _database_fallback(message), "tools": [], "provider": "database", "persisted": False}
+    except Exception as exc:
+        logger.error(
+            "Sadeem AI guest chat failed: error_type=%s reason=%s",
+            type(exc).__name__,
+            exc,
+        )
+        return {"content": _unavailable_response(message), "tools": [], "provider": "database", "persisted": False}
 
 
 def summarize_content(title, content, content_type="article", preferred_provider=None, user_id=None):
@@ -412,6 +567,11 @@ def summarize_content(title, content, content_type="article", preferred_provider
         if user_id:
             AIQuota.record_usage(user_id, 'daily_summaries', model=result.get('provider', 'unknown'), metadata={'content_type': content_type, 'title': title[:100]})
         return result
-    except Exception:
+    except Exception as exc:
+        logger.error(
+            "Sadeem AI summary failed: error_type=%s reason=%s",
+            type(exc).__name__,
+            exc,
+        )
         excerpt = str(content)[:400].strip()
         return {"content": f"ملخص سريع لـ «{title}»:\n{excerpt}{'…' if len(str(content)) > 400 else ''}", "provider": "local", "tools": []}

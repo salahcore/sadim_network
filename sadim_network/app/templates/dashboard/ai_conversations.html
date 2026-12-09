@@ -1,6 +1,6 @@
 {% extends 'layouts/dashboard.html' %}
-{% block title %}محادثات Sadeem AI{% endblock %}
-{% block page_title %}محادثات Sadeem AI{% endblock %}
+{% block title %}عرض جميع المحادثات{% endblock %}
+{% block page_title %}عرض جميع المحادثات{% endblock %}
 {% block extra_head %}
 <style>
 	.ai-admin-intro { margin-bottom: var(--sd-sp-5); }
@@ -13,19 +13,20 @@
 	.ai-admin-toolbar { display:flex; align-items:end; gap:var(--sd-sp-3); flex-wrap:wrap; margin-bottom:var(--sd-sp-4); }
 	.ai-admin-toolbar .sd-form-group { flex:1 1 260px; margin:0; }
 	.ai-admin-toolbar .sd-select { min-width:180px; }
+	.ai-admin-pagination { display:flex; justify-content:space-between; align-items:center; gap:var(--sd-sp-3); padding:var(--sd-sp-4); }
 	.ai-admin-table td, .ai-admin-table th { vertical-align:middle; }
 	.ai-admin-table a { color:var(--sd-accent-light); text-decoration:none; font-weight:var(--sd-fw-bold); }
 	.ai-admin-table a:hover { text-decoration:underline; }
 	.ai-status { display:inline-flex; align-items:center; gap:6px; padding:4px 9px; border-radius:var(--sd-radius-full); font-size:var(--sd-fs-xs); background:var(--sd-success-soft); color:var(--sd-success); }
 	.ai-status.is-fallback { background:var(--sd-warning-soft); color:var(--sd-warning); }
 	@media (max-width:1000px) { .ai-admin-stats { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
-	@media (max-width:640px) { .ai-admin-stats { grid-template-columns:repeat(2, minmax(0, 1fr)); } .ai-admin-toolbar .sd-btn { width:100%; } .ai-admin-table { min-width:680px; } }
+	@media (max-width:640px) { .ai-admin-stats { grid-template-columns:repeat(2, minmax(0, 1fr)); } .ai-admin-toolbar .sd-btn { width:100%; } .ai-admin-table { min-width:820px; } .ai-admin-pagination { align-items:stretch; flex-direction:column; } }
 </style>
 {% endblock %}
 {% block content %}
 <div class="ai-admin-intro">
-	<h2>محادثات Sadeem AI</h2>
-	<p>راقب استخدام المساعد وحالات المحادثات من مساحة إدارة سديم.</p>
+	<h2>عرض جميع المحادثات</h2>
+	<p>استعرض محادثات المستخدمين والزوار وابحث في العناوين والرسائل مباشرة من لوحة الإدارة.</p>
 </div>
 
 <div class="ai-admin-stats">
@@ -39,7 +40,19 @@
 <form class="ai-admin-toolbar" method="GET">
 	<div class="sd-form-group">
 		<label class="sd-label" for="ai-search">بحث</label>
-		<input class="sd-input" id="ai-search" name="q" value="{{ query }}" placeholder="اسم المستخدم أو عنوان المحادثة">
+		<input class="sd-input" id="ai-search" name="q" value="{{ query }}" placeholder="اسم المستخدم أو عنوان المحادثة أو محتوى الرسالة">
+	</div>
+	<div class="sd-form-group">
+		<label class="sd-label" for="ai-user-id">معرف المستخدم</label>
+		<input class="sd-input" id="ai-user-id" name="user_id" type="number" min="1" value="{{ user_id }}" placeholder="كل المستخدمين والزوار">
+	</div>
+	<div class="sd-form-group">
+		<label class="sd-label" for="ai-date-from">من تاريخ الإنشاء</label>
+		<input class="sd-input" id="ai-date-from" name="date_from" type="date" value="{{ date_from }}">
+	</div>
+	<div class="sd-form-group">
+		<label class="sd-label" for="ai-date-to">إلى تاريخ الإنشاء</label>
+		<input class="sd-input" id="ai-date-to" name="date_to" type="date" value="{{ date_to }}">
 	</div>
 	<div class="sd-form-group">
 		<label class="sd-label" for="ai-status">الحالة</label>
@@ -50,28 +63,37 @@
 		</select>
 	</div>
 	<button class="sd-btn sd-btn-primary" type="submit"><i class="fas fa-search"></i> بحث</button>
-	{% if query or status %}<a href="{{ url_for('admin.ai_conversations') }}" class="sd-btn sd-btn-secondary sd-btn-sm">كل المحادثات</a>{% endif %}
+	<a href="{{ url_for('admin.ai_conversations_export', q=query, status=status, user_id=user_id, date_from=date_from, date_to=date_to) }}" class="sd-btn sd-btn-secondary"><i class="fas fa-file-csv"></i> تصدير CSV</a>
+	{% if query or status or user_id or date_from or date_to %}<a href="{{ url_for('admin.ai_conversations') }}" class="sd-btn sd-btn-secondary sd-btn-sm">مسح التصفية</a>{% endif %}
 </form>
 
 <div class="sd-card" style="padding:0; overflow:hidden;">
 	<div class="sd-table-wrapper" style="border:0; border-radius:0;">
 		<table class="sd-table ai-admin-table">
-			<thead><tr><th>المستخدم</th><th>المحادثة</th><th>الحالة</th><th>الرسائل</th><th>آخر نشاط</th><th>الإجراء</th></tr></thead>
+			<thead><tr><th>المستخدم</th><th>المحادثة</th><th>تاريخ الإنشاء</th><th>آخر رسالة</th><th>الحالة</th><th>الرسائل</th><th>الإجراء</th></tr></thead>
 			<tbody>
 			{% for c in conversations %}
 			<tr>
-				<td>{% if c[4] %}<a href="{{ url_for('admin.ai_user_profile', user_id=c[4]) }}">{{ c[5] or c[6] }}</a>{% else %}<span class="sd-badge sd-badge-neutral"><i class="fas fa-user-secret"></i> زائر{% if c[10] %} #{{ c[10][:8] }}{% endif %}</span>{% endif %}</td>
-				<td>{{ c[1] }}</td>
+				<td>{% if c[4] %}<a href="{{ url_for('admin.ai_user_profile', user_id=c[4]) }}">{{ c[5] or c[6] }}</a>{% else %}<span class="sd-badge sd-badge-neutral"><i class="fas fa-user-secret"></i> زائر{% if c[9] %} #{{ c[9][:8] }}{% endif %}</span>{% endif %}</td>
+				<td>{{ c[1] or 'محادثة بدون عنوان' }}</td>
+				<td>{{ c[2] }}</td>
+				<td>{{ c[10] }}</td>
 				<td><span class="ai-status{% if c[7] == 'fallback' %} is-fallback{% endif %}"><span class="sd-badge-dot"></span>{{ c[7] }}</span></td>
 				<td>{{ c[8] }}</td>
-				<td>{{ c[3] }}</td>
 				<td><a href="{{ url_for('admin.ai_conversation', conversation_id=c[0]) }}">عرض التفاصيل</a></td>
 			</tr>
 			{% else %}
-			<tr><td colspan="6" style="text-align:center; color:var(--sd-text-secondary);">لا توجد محادثات مطابقة.</td></tr>
+			<tr><td colspan="7" style="text-align:center; color:var(--sd-text-secondary);">لا توجد محادثات مطابقة.</td></tr>
 			{% endfor %}
 			</tbody>
 		</table>
+	</div>
+	<div class="ai-admin-pagination">
+		<span>إجمالي {{ total }} محادثة — الصفحة {{ page }} من {{ pages }}</span>
+		<div style="display:flex; gap:var(--sd-sp-2);">
+			{% if page > 1 %}<a class="sd-btn sd-btn-secondary sd-btn-sm" href="{{ url_for('admin.ai_conversations', page=page - 1, q=query, status=status, user_id=user_id, date_from=date_from, date_to=date_to) }}">الأحدث</a>{% endif %}
+			{% if page < pages %}<a class="sd-btn sd-btn-secondary sd-btn-sm" href="{{ url_for('admin.ai_conversations', page=page + 1, q=query, status=status, user_id=user_id, date_from=date_from, date_to=date_to) }}">الأقدم</a>{% endif %}
+		</div>
 	</div>
 </div>
 {% endblock %}

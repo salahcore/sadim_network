@@ -133,11 +133,14 @@ app/__init__.py
 ```env
 GEMINI_API_KEY_1=your-server-secret
 GEMINI_API_KEY_2=your-second-server-secret
-GEMINI_MODEL=gemini-3.6-flash
+GEMINI_MODEL=gemini-3.8-flash
+GEMINI_REQUEST_TIMEOUT=60
 SADEEM_AI_DAILY_LIMIT=20
 ```
 
 شغّل `python app/db/sadim_db.py` مرة واحدة لإنشاء جداول `ai_conversations` و`ai_messages` و`ai_usage` و`ai_user_knowledge`. صفحة المستخدم هي `/ai/`، وسجل الإدارة المحمي هو `/dashboard/ai-conversations`.
+
+عند نشر البحث في محتوى المحادثات على قاعدة موجودة، طبّق `sadim_network/migrations/004_ai_message_search.sql` باستخدام `psql -d <database> -f sadim_network/migrations/004_ai_message_search.sql` خارج معاملة صريحة؛ ينشئ الفهرس باستخدام `CREATE INDEX CONCURRENTLY` لتقليل تعطيل الكتابة.
 
 المحادثات محصورة بالمستخدم صاحبها، وسياق Gemini محدود بآخر 16 رسالة وبحد أقصى 4000 حرف للرسالة. يتم تدوير مفاتيح Gemini عند الفشل، وتسجيل الاستخدام، وتسجيل وصول الإدارة في `audit_logs`.
 
