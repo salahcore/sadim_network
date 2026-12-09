@@ -1,8 +1,11 @@
+import socket
 import json
 import os
 import sys
 from datetime import date
 from datetime import datetime
+from io import BytesIO
+from urllib.error import HTTPError
 from unittest.mock import patch
 
 import pytest
@@ -69,6 +72,125 @@ def test_ai_failure_message_survives_local_fallback_failure(monkeypatch):
     assert "تعذّر إكمال الإجابة من Sadeem AI" in ai_service._unavailable_response("سؤال")
 
 
+def test_chat_rejects_missing_or_unowned_conversation_before_inserting(monkeypatch):
+    class Cursor:
+        def __init__(self):
+            self.queries = []
+
+        def execute(self, query, params=()):
+            self.queries.append((query, params))
+
+        def fetchone(self):
+            return None
+
+    class Connection:
+        def __init__(self):
+            self.cursor_instance = Cursor()
+
+        def cursor(self):
+            return self.cursor_instance
+
+        def close(self):
+            pass
+
+    connection = Connection()
+    monkeypatch.setattr(ai_service.AIQuota, "check_quota", lambda *args: (True, None))
+    monkeypatch.setattr(ai_service, "get_db_connection", lambda: connection)
+
+    with pytest.raises(ValueError, match="conversation_not_found"):
+        ai_service.chat(12, 99, "test")
+
+    assert connection.cursor_instance.queries[-1][1] == (99, 12)
+    assert not any(
+        query.lstrip().startswith("INSERT INTO ai_messages")
+        for query, _ in connection.cursor_instance.queries
+    )
+
+
+def test_chat_returns_fallback_when_conversation_disappears(monkeypatch, caplog):
+    class Cursor:
+        def __init__(self, conversation_exists):
+            self.conversation_exists = conversation_exists
+            self.state = ""
+            self.queries = []
+
+        def execute(self, query, params=()):
+            self.queries.append((query, params))
+            if query.startswith("SELECT id FROM ai_conversations"):
+                self.state = "conversation"
+            elif query.startswith("SELECT role, content FROM ai_messages"):
+                self.state = "history"
+            elif query.startswith("INSERT INTO ai_messages"):
+                self.state = "user_message"
+            elif query.startswith("INSERT INTO ai_usage"):
+                self.state = "usage"
+
+        def fetchone(self):
+            if self.state == "conversation":
+                return (99,) if self.conversation_exists else None
+            if self.state == "user_message":
+                return (501,)
+            if self.state == "usage":
+                return (601,)
+            raise AssertionError(f"Unexpected fetchone state: {self.state}")
+
+        def fetchall(self):
+            assert self.state == "history"
+            return []
+
+    class Connection:
+        def __init__(self, conversation_exists):
+            self.cursor_instance = Cursor(conversation_exists)
+            self.committed = False
+            self.rolled_back = False
+
+        def cursor(self):
+            return self.cursor_instance
+
+        def commit(self):
+            self.committed = True
+
+        def rollback(self):
+            self.rolled_back = True
+
+        def close(self):
+            pass
+
+    initial_connection = Connection(conversation_exists=True)
+    fallback_connection = Connection(conversation_exists=False)
+    connections = [initial_connection, fallback_connection]
+    monkeypatch.setattr(ai_service.AIQuota, "check_quota", lambda *args: (True, None))
+    monkeypatch.setattr(ai_service, "get_db_connection", lambda: connections.pop(0))
+    monkeypatch.setattr(ai_service, "_extract_explicit_knowledge", lambda *args: None)
+
+    def fail_model(*args, **kwargs):
+        raise RuntimeError("Gemini HTTP 503")
+
+    monkeypatch.setattr(ai_service, "_run_model", fail_model)
+    monkeypatch.setattr(ai_service, "_database_fallback", lambda message: "Local fallback")
+
+    usage_calls = []
+
+    def fail_usage_recording(user_id, event_type, **kwargs):
+        usage_calls.append(kwargs)
+        raise RuntimeError("usage database unavailable")
+
+    monkeypatch.setattr(ai_service.AIQuota, "record_usage", fail_usage_recording)
+
+    result = ai_service.chat(12, 99, "normal question")
+
+    assert "تعذّر إكمال الإجابة من Sadeem AI" in result["content"]
+    assert "Local fallback" in result["content"]
+    assert fallback_connection.rolled_back
+    assert not any(
+        query.lstrip().startswith("INSERT INTO ai_messages")
+        for query, _ in fallback_connection.cursor_instance.queries
+    )
+    assert usage_calls == [{"model": "database-fallback", "conversation_id": None}]
+    assert "AI fallback was not persisted" in caplog.text
+    assert "AI fallback usage recording failed" in caplog.text
+
+
 def test_gemini_request_uses_rest_tool_schema(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY_1", "test-key")
     provider = GeminiProvider()
@@ -94,6 +216,44 @@ def test_gemini_request_uses_rest_tool_schema(monkeypatch):
     assert payloads[0]["tools"] == [{
         "functionDeclarations": [{"name": "find", "parameters": {"type": "OBJECT"}}],
     }]
+
+
+@pytest.mark.parametrize(
+    ("failure", "message"),
+    [("503", "HTTP 503"), ("timeout", "timed out")],
+)
+def test_gemini_503_and_timeout_are_reported_without_key_retries(
+    monkeypatch,
+    caplog,
+    failure,
+    message,
+):
+    provider = GeminiProvider()
+    provider._keys = lambda: ["first-key", "second-key"]
+    attempts = []
+
+    def fail_request(request, timeout):
+        attempts.append(timeout)
+        if failure == "503":
+            raise HTTPError(
+                request.full_url,
+                503,
+                "Service Unavailable",
+                None,
+                BytesIO(b"temporary overload"),
+            )
+        raise socket.timeout("request timed out")
+
+    monkeypatch.setattr("urllib.request.urlopen", fail_request)
+
+    with pytest.raises(RuntimeError, match=message):
+        provider.generate(ChatRequest(
+            system_prompt="test",
+            messages=[{"role": "user", "content": "test"}],
+        ))
+
+    assert len(attempts) == 1
+    assert message in caplog.text
 
 
 def test_gemini_max_tokens_is_not_returned_as_complete(monkeypatch):

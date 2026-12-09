@@ -16,6 +16,10 @@ from .base import BaseProvider, ChatRequest, ChatResponse
 logger = logging.getLogger(__name__)
 
 
+class GeminiTransientError(RuntimeError):
+    """A temporary Gemini failure that should not be retried with another key."""
+
+
 def _http_json(
     url: str,
     payload: dict,
@@ -37,23 +41,31 @@ def _http_json(
 
     except urllib.error.HTTPError as exc:
         body = exc.read().decode("utf-8", errors="replace")
+        if exc.code == 503:
+            raise GeminiTransientError(
+                f"Gemini HTTP 503: {body[:3000]}"
+            ) from exc
 
         raise RuntimeError(
             f"Gemini HTTP {exc.code}: {body[:3000]}"
         ) from exc
 
     except urllib.error.URLError as exc:
+        if isinstance(exc.reason, (socket.timeout, TimeoutError)):
+            raise GeminiTransientError(
+                f"Gemini request timed out after {timeout}s"
+            ) from exc
         raise RuntimeError(
             f"Gemini connection error: {exc.reason}"
         ) from exc
 
     except socket.timeout as exc:
-        raise RuntimeError(
+        raise GeminiTransientError(
             f"Gemini request timed out after {timeout}s"
         ) from exc
 
     except TimeoutError as exc:
-        raise RuntimeError(
+        raise GeminiTransientError(
             f"Gemini request timed out after {timeout}s"
         ) from exc
 
@@ -326,6 +338,14 @@ class GeminiProvider(BaseProvider):
                         api_key,
                         "[REDACTED]",
                     )
+
+                if isinstance(exc, GeminiTransientError):
+                    logger.error(
+                        "Gemini temporary request failure: model=%s reason=%s",
+                        self.model,
+                        error_message,
+                    )
+                    raise GeminiTransientError(error_message) from exc
 
                 errors.append(error_message)
 

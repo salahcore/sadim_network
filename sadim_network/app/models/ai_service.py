@@ -275,6 +275,82 @@ def _unavailable_response(message):
     return notice
 
 
+def _persist_fallback_response(
+    user_id,
+    conversation_id,
+    message,
+    fallback,
+    error,
+    usage_id,
+):
+    conn = None
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute(
+            "SELECT id FROM ai_conversations WHERE id = %s AND user_id = %s FOR UPDATE",
+            (conversation_id, user_id),
+        )
+        if not cur.fetchone():
+            conn.rollback()
+            logger.warning(
+                "AI fallback was not persisted: conversation missing or not owned"
+            )
+            return False
+
+        cur.execute(
+            """UPDATE ai_conversations
+               SET title = CASE WHEN title = 'محادثة جديدة' THEN %s ELSE title END,
+                   status = 'fallback', error_message = %s, updated_at = NOW()
+               WHERE id = %s AND user_id = %s""",
+            (message[:70], str(error)[:500], conversation_id, user_id),
+        )
+        if cur.rowcount != 1:
+            conn.rollback()
+            logger.warning(
+                "AI fallback was not persisted: conversation ownership changed"
+            )
+            return False
+        cur.execute(
+            """INSERT INTO ai_messages
+               (conversation_id, role, content, model, status)
+               VALUES (%s, 'assistant', %s, %s, 'fallback')""",
+            (conversation_id, fallback, 'database-fallback'),
+        )
+        cur.execute(
+            "UPDATE ai_usage SET model = 'database-fallback', event_type = 'chat_message' WHERE id = %s",
+            (usage_id,),
+        )
+        conn.commit()
+        return True
+    except Exception as exc:
+        if conn:
+            try:
+                conn.rollback()
+            except Exception as rollback_error:
+                logger.error(
+                    "AI fallback rollback failed: error_type=%s reason=%s",
+                    type(rollback_error).__name__,
+                    rollback_error,
+                )
+        logger.exception(
+            "AI fallback persistence failed: error_type=%s reason=%s",
+            type(exc).__name__,
+            exc,
+        )
+        return False
+    finally:
+        if conn:
+            try:
+                conn.close()
+            except Exception as close_error:
+                logger.error(
+                    "AI fallback connection close failed: error_type=%s reason=%s",
+                    type(close_error).__name__,
+                    close_error,
+                )
+
+
 def _run_model(messages, page_context=None, attachments=None, preferred_provider=None, user_id=None, tools=True):
     started_at = time.monotonic()
     function_rounds = 0
@@ -466,6 +542,12 @@ def chat(user_id, conversation_id, message, page_context=None, attachments=None,
     try:
         cur = conn.cursor()
         cur.execute("SELECT pg_advisory_xact_lock(%s)", (int(user_id),))
+        cur.execute(
+            "SELECT id FROM ai_conversations WHERE id = %s AND user_id = %s FOR UPDATE",
+            (conversation_id, user_id),
+        )
+        if not cur.fetchone():
+            raise ValueError("conversation_not_found")
         cur.execute("SELECT role, content FROM ai_messages WHERE conversation_id = %s ORDER BY created_at DESC LIMIT %s", (conversation_id, MAX_CONTEXT_MESSAGES))
         history = list(reversed(cur.fetchall()))
         cur.execute("INSERT INTO ai_messages (conversation_id, role, content) VALUES (%s, 'user', %s) RETURNING id", (conversation_id, message))
@@ -501,16 +583,27 @@ def chat(user_id, conversation_id, message, page_context=None, attachments=None,
             exc,
         )
         fallback = _unavailable_response(message)
-        conn = get_db_connection()
+        persisted = _persist_fallback_response(
+            user_id,
+            conversation_id,
+            message,
+            fallback,
+            exc,
+            usage_id,
+        )
         try:
-            cur = conn.cursor()
-            cur.execute("UPDATE ai_conversations SET title = %s, status = 'fallback', error_message = %s, updated_at = NOW() WHERE id = %s AND title = 'محادثة جديدة'", (message[:70], str(exc)[:500], conversation_id))
-            cur.execute("INSERT INTO ai_messages (conversation_id, role, content, model, status) VALUES (%s, 'assistant', %s, %s, 'fallback')", (conversation_id, fallback, 'database-fallback'))
-            cur.execute("UPDATE ai_usage SET model = 'database-fallback', event_type = 'chat_message' WHERE id = %s", (usage_id,))
-            conn.commit()
-        finally:
-            conn.close()
-        AIQuota.record_usage(user_id, 'chat_message', model='database-fallback', conversation_id=conversation_id)
+            AIQuota.record_usage(
+                user_id,
+                'chat_message',
+                model='database-fallback',
+                conversation_id=conversation_id if persisted else None,
+            )
+        except Exception as usage_error:
+            logger.exception(
+                "AI fallback usage recording failed: error_type=%s reason=%s",
+                type(usage_error).__name__,
+                usage_error,
+            )
         return {"content": fallback, "message_id": user_message_id, "tools": [], "provider": "database"}
 
     model_label = f"{result['provider']}:{result['model']}"
