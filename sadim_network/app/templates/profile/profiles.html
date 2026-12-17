@@ -50,18 +50,18 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid 
 .tool-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font:500 12px var(--body);cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
 .tool-button:hover{transform:translateY(-1px);border-color:var(--accent);background:var(--surface-raised)}
 .tool-button svg{width:17px;height:17px;flex:none;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.hero{padding-bottom:var(--section-space)}
-.hero-gallery{--gallery-aspect:4.53 / 1;--portrait-ratio:1.33fr;--cover-ratio:3.2fr;display:grid;grid-template-columns:minmax(0,var(--portrait-ratio)) minmax(0,var(--cover-ratio));aspect-ratio:var(--gallery-aspect);gap:0;overflow:hidden;border:1px solid var(--border);border-radius:18px;background:var(--surface)}
+.hero{--hero-inset:clamp(16px,4vw,48px);padding-bottom:var(--section-space)}
+.hero-gallery{position:relative;isolation:isolate;aspect-ratio:3.2 / 1;margin-bottom:0}
 .hero-gallery[hidden]{display:none}
-.hero-gallery.gallery-single{grid-template-columns:minmax(0,1fr)}
-.hero-gallery.gallery-single .hero-photo{grid-column:1;grid-row:1}
-.hero-photo{position:relative;min-width:0;min-height:0;overflow:hidden;background:linear-gradient(145deg,var(--surface-raised),var(--navy))}
+.hero-photo{position:absolute;min-width:0;min-height:0;overflow:hidden;background:linear-gradient(145deg,var(--surface-raised),var(--navy))}
 .hero-photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
 .hero-photo[hidden]{display:none}
 .hero-photo::after{position:absolute;inset:0;content:"";pointer-events:none;background:linear-gradient(180deg,transparent 58%,rgba(11,31,58,.28))}
-.hero-photo-portrait{grid-column:1;grid-row:1;border-inline-end:1px solid var(--border)}
-.hero-photo-cover{grid-column:2;grid-row:1;background:var(--navy)}
-.hero-content{position:relative;max-width:790px;margin:-34px 0 0;padding:0 clamp(16px,4vw,48px)}
+.hero-photo-portrait{z-index:2;inset-block-end:-42px;inset-inline-start:var(--hero-inset);width:clamp(96px,14vw,144px);aspect-ratio:1;border:4px solid var(--bg);border-radius:50%;box-shadow:0 8px 24px rgba(11,31,58,.35)}
+.hero-photo-portrait img{object-position:center 35%}
+.hero-photo-cover{z-index:0;inset:0;border:1px solid var(--border);border-radius:18px;background:var(--navy)}
+.hero-photo-cover img{object-position:center 45%}
+.hero-content{position:relative;max-width:790px;margin:0;padding:clamp(78px,10vw,106px) var(--hero-inset) 0}
 .hero-kicker{display:flex;align-items:center;gap:9px;margin-bottom:14px;color:var(--success);font:500 12px var(--mono);letter-spacing:.04em}
 .status-dot{width:8px;height:8px;border-radius:50%;background:var(--success);box-shadow:0 0 0 4px color-mix(in srgb,var(--success) 16%,transparent)}
 .hero-name{margin:0;color:var(--text);font:600 clamp(36px,7vw,74px)/1.14 var(--display);letter-spacing:-.045em;overflow-wrap:anywhere}
@@ -143,12 +143,9 @@ footer{padding:24px 0 8px;border-top:1px solid var(--border);text-align:center}
 @media(max-width:720px){
   .nav-dots{display:none}
   .wrap{padding-top:18px}
-  .hero-gallery{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;aspect-ratio:auto;gap:7px}
-  .hero-photo{grid-column:1!important;grid-row:auto!important;aspect-ratio:var(--photo-ratio,4/3)}
-  .hero-photo-portrait{border-inline-end:0;border-bottom:1px solid var(--border)}
-  .hero-photo-cover{border-bottom:1px solid var(--border)}
-  .hero-gallery.gallery-single .hero-photo{grid-row:1!important}
-  .hero-content{margin-top:-22px}
+  .hero-gallery{aspect-ratio:2.4 / 1}
+  .hero-photo-cover{border-radius:13px}
+  .hero-content{padding-top:74px}
   .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:480px){
@@ -159,8 +156,9 @@ footer{padding:24px 0 8px;border-top:1px solid var(--border);text-align:center}
   .toolbar{gap:6px}
   .tool-button{min-height:38px;padding:7px 9px;font-size:11px}
   .tool-button svg{width:15px;height:15px}
-  .hero-gallery{gap:5px;border-radius:13px}
-  .hero-content{margin-top:-14px;padding-inline:5px}
+  .hero{--hero-inset:18px}
+  .hero-gallery{aspect-ratio:2.15 / 1}
+  .hero-content{padding-top:66px}
   .hero-name{font-size:clamp(34px,10vw,48px)}
   .hero-bio{margin-top:13px}
   .hero-links{gap:8px}
@@ -209,11 +207,11 @@ footer{padding:24px 0 8px;border-top:1px solid var(--border);text-align:center}
 
   <section id="hero" class="hero">
     <div class="hero-gallery" aria-label="صور الملف الشخصي" data-i18n-aria="photosLabel">
-      <div class="hero-photo hero-photo-portrait">
-        <img src="{{ url_for('static', filename='images/profile.jpg') }}" alt="{{ info.get('name','SAP1O') }}" fetchpriority="high">
-      </div>
       <div class="hero-photo hero-photo-cover">
-        <img src="{{ url_for('static', filename='images/profile_cover.jpg') }}" alt="" fetchpriority="high">
+        <img src="{{ url_for('static', filename='images/profile.jpg') }}" alt="" fetchpriority="high">
+      </div>
+      <div class="hero-photo hero-photo-portrait">
+        <img src="{{ url_for('static', filename='images/profile_cover.jpg') }}" alt="{{ info.get('name','SAP1O') }}" fetchpriority="high">
       </div>
     </div>
     <div class="hero-content">
@@ -456,32 +454,13 @@ function arrangeHeroGallery(){
   if(!heroImages.every(image=>image.complete))return;
   const available=heroImages.filter(image=>image.naturalWidth>0&&image.naturalHeight>0);
   heroImages.forEach(image=>{image.closest('.hero-photo').hidden=!available.includes(image);});
-  if(!available.length){heroGallery.hidden=true;return;}
-  heroGallery.hidden=false;
+  heroGallery.hidden=available.length===0;
+  if(!available.length)return;
   if(available.length===1){
-    const image=available[0];
-    const frame=image.closest('.hero-photo');
-    const ratio=image.naturalWidth/image.naturalHeight;
+    const frame=available[0].closest('.hero-photo');
     frame.classList.remove('hero-photo-portrait','hero-photo-cover');
     frame.classList.add('hero-photo-cover');
-    frame.style.setProperty('--photo-ratio',ratio.toFixed(4));
-    heroGallery.classList.add('gallery-single');
-    heroGallery.style.setProperty('--gallery-aspect',ratio.toFixed(4)+' / 1');
-    return;
   }
-  const ranked=available.map(image=>({image,ratio:image.naturalWidth/image.naturalHeight})).sort((first,second)=>first.ratio-second.ratio);
-  const portrait=ranked[0];
-  const cover=ranked[ranked.length-1];
-  portrait.image.closest('.hero-photo').classList.remove('hero-photo-cover');
-  portrait.image.closest('.hero-photo').classList.add('hero-photo-portrait');
-  cover.image.closest('.hero-photo').classList.remove('hero-photo-portrait');
-  cover.image.closest('.hero-photo').classList.add('hero-photo-cover');
-  portrait.image.closest('.hero-photo').style.setProperty('--photo-ratio',portrait.ratio.toFixed(4));
-  cover.image.closest('.hero-photo').style.setProperty('--photo-ratio',cover.ratio.toFixed(4));
-  heroGallery.classList.remove('gallery-single');
-  heroGallery.style.setProperty('--portrait-ratio',portrait.ratio.toFixed(4)+'fr');
-  heroGallery.style.setProperty('--cover-ratio',cover.ratio.toFixed(4)+'fr');
-  heroGallery.style.setProperty('--gallery-aspect',(portrait.ratio+cover.ratio).toFixed(4)+' / 1');
 }
 heroImages.forEach(image=>{
   image.addEventListener('load',arrangeHeroGallery);

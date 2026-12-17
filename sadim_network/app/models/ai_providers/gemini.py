@@ -82,8 +82,12 @@ class GeminiProvider(BaseProvider):
 
     def __init__(self):
         self.model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+        self.fallback_model = os.getenv(
+            "GEMINI_FALLBACK_MODEL",
+            "gemini-3.5-flash-lite",
+        ).strip()
         self.timeout = min(
-            max(int(os.getenv("GEMINI_REQUEST_TIMEOUT", "60")), 1),
+            max(int(os.getenv("GEMINI_REQUEST_TIMEOUT", "25")), 1),
             120,
         )
 
@@ -139,6 +143,36 @@ class GeminiProvider(BaseProvider):
         if not keys:
             raise RuntimeError("Gemini API is not configured")
 
+        ordered_keys = random.sample(keys, len(keys))
+        try:
+            return self._generate_with_model(request, self.model, ordered_keys)
+        except GeminiTransientError as primary_error:
+            if not self.fallback_model or self.fallback_model == self.model:
+                raise
+
+            logger.warning(
+                "Gemini primary model unavailable; trying fallback: primary=%s fallback=%s",
+                self.model,
+                self.fallback_model,
+            )
+            try:
+                return self._generate_with_model(
+                    request,
+                    self.fallback_model,
+                    ordered_keys,
+                )
+            except Exception as fallback_error:
+                raise RuntimeError(
+                    f"Gemini primary model {self.model} failed: {primary_error}; "
+                    f"fallback model {self.fallback_model} failed: {fallback_error}"
+                ) from fallback_error
+
+    def _generate_with_model(
+        self,
+        request: ChatRequest,
+        model: str,
+        keys: list[str],
+    ) -> ChatResponse:
         contents = []
 
         for message in request.messages:
@@ -202,20 +236,17 @@ class GeminiProvider(BaseProvider):
 
         errors = []
 
-        for key_index, key in enumerate(
-            random.sample(keys, len(keys)),
-            start=1,
-        ):
+        for key_index, key in enumerate(keys, start=1):
             url = (
                 "https://generativelanguage.googleapis.com/"
-                f"v1beta/models/{self.model}:generateContent"
+                f"v1beta/models/{model}:generateContent"
                 f"?key={key}"
             )
 
             try:
                 logger.info(
                     "Gemini request started: model=%s key=%s/%s messages=%s tools=%s",
-                    self.model,
+                    model,
                     key_index,
                     len(keys),
                     len(contents),
@@ -237,7 +268,7 @@ class GeminiProvider(BaseProvider):
                     usage = raw.get("usageMetadata") or {}
                     logger.warning(
                         "Gemini response has no candidates: model=%s finish_reason=NO_CANDIDATES block_reason=%s tool_calls=0 input_tokens=%s output_tokens=%s",
-                        self.model,
+                        model,
                         block_reason or "unknown",
                         usage.get("promptTokenCount", 0),
                         usage.get("candidatesTokenCount", 0),
@@ -283,7 +314,7 @@ class GeminiProvider(BaseProvider):
                 usage = raw.get("usageMetadata") or {}
                 logger.info(
                     "Gemini response received: model=%s finish_reason=%s tool_calls=%s input_tokens=%s output_tokens=%s",
-                    self.model,
+                    model,
                     finish_reason,
                     len(tool_calls),
                     usage.get("promptTokenCount", 0),
@@ -317,7 +348,7 @@ class GeminiProvider(BaseProvider):
 
                 return ChatResponse(
                     text=text,
-                    model=self.model,
+                    model=model,
                     provider=self.name,
                     raw=raw,
                     input_tokens=usage.get(
@@ -342,7 +373,7 @@ class GeminiProvider(BaseProvider):
                 if isinstance(exc, GeminiTransientError):
                     logger.error(
                         "Gemini temporary request failure: model=%s reason=%s",
-                        self.model,
+                        model,
                         error_message,
                     )
                     raise GeminiTransientError(error_message) from exc
@@ -351,14 +382,14 @@ class GeminiProvider(BaseProvider):
 
                 logger.error(
                     "Gemini request failed: model=%s key=%s/%s error=%s",
-                    self.model,
+                    model,
                     key_index,
                     len(keys),
                     error_message,
                 )
 
         raise RuntimeError(
-            "Gemini request failed: "
+            f"Gemini request failed for {model}: "
             + "; ".join(errors[-2:])
         )
 

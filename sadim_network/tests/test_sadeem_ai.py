@@ -16,7 +16,7 @@ os.environ.setdefault("BOT_WORKER", "false")
 from app import app
 from app.models import ai_service
 from app.models.ai_providers.base import ChatAttachment, ChatRequest, ChatResponse
-from app.models.ai_providers.gemini import GeminiProvider
+from app.models.ai_providers.gemini import GeminiProvider, GeminiTransientError
 
 
 @pytest.fixture
@@ -222,18 +222,20 @@ def test_gemini_request_uses_rest_tool_schema(monkeypatch):
     ("failure", "message"),
     [("503", "HTTP 503"), ("timeout", "timed out")],
 )
-def test_gemini_503_and_timeout_are_reported_without_key_retries(
+def test_gemini_503_and_timeout_use_fallback_without_key_retries(
     monkeypatch,
     caplog,
     failure,
     message,
 ):
+    monkeypatch.setenv("GEMINI_MODEL", "primary-model")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "fallback-model")
     provider = GeminiProvider()
     provider._keys = lambda: ["first-key", "second-key"]
-    attempts = []
+    requests = []
 
     def fail_request(request, timeout):
-        attempts.append(timeout)
+        requests.append(request.full_url)
         if failure == "503":
             raise HTTPError(
                 request.full_url,
@@ -252,8 +254,40 @@ def test_gemini_503_and_timeout_are_reported_without_key_retries(
             messages=[{"role": "user", "content": "test"}],
         ))
 
-    assert len(attempts) == 1
+    assert len(requests) == 2
+    assert "/models/primary-model:" in requests[0]
+    assert "/models/fallback-model:" in requests[1]
+    assert requests[0].rsplit("?key=", 1)[1] == requests[1].rsplit("?key=", 1)[1]
     assert message in caplog.text
+
+
+def test_gemini_returns_response_from_fallback_model(monkeypatch):
+    monkeypatch.setenv("GEMINI_MODEL", "primary-model")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "fallback-model")
+    monkeypatch.setenv("GEMINI_API_KEY_1", "test-key")
+    provider = GeminiProvider()
+    requests = []
+
+    def fake_http_json(url, payload, headers, timeout):
+        requests.append(url)
+        if "/models/primary-model:" in url:
+            raise GeminiTransientError("Gemini HTTP 503")
+        return {
+            "candidates": [{
+                "content": {"parts": [{"text": "رد احتياطي"}]},
+                "finishReason": "STOP",
+            }]
+        }
+
+    monkeypatch.setattr("app.models.ai_providers.gemini._http_json", fake_http_json)
+    response = provider.generate(ChatRequest(
+        system_prompt="تعليمات",
+        messages=[{"role": "user", "content": "اختبر"}],
+    ))
+
+    assert response.text == "رد احتياطي"
+    assert response.model == "fallback-model"
+    assert len(requests) == 2
 
 
 def test_gemini_max_tokens_is_not_returned_as_complete(monkeypatch):

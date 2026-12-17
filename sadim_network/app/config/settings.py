@@ -57,7 +57,15 @@ BOOK_ANNOUNCE_INTERVAL_HOURS = int(os.getenv("BOOK_ANNOUNCE_INTERVAL_HOURS", 24)
 # Gemini keys are intentionally read only by the backend AI service.
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
 SADEEM_AI_DAILY_LIMIT = int(os.getenv("SADEEM_AI_DAILY_LIMIT", 20))
-RATELIMIT_STORAGE_URI = os.getenv("RATELIMIT_STORAGE_URI", REDIS_URL or "memory://")
+RATELIMIT_STORAGE_URI = os.getenv("RATELIMIT_STORAGE_URI")
+if not RATELIMIT_STORAGE_URI and REDIS_URL:
+    try:
+        redis.from_url(REDIS_URL, socket_connect_timeout=0.5, socket_timeout=0.5).ping()
+        RATELIMIT_STORAGE_URI = REDIS_URL
+    except Exception:
+        RATELIMIT_STORAGE_URI = "memory://"
+if not RATELIMIT_STORAGE_URI:
+    RATELIMIT_STORAGE_URI = "memory://"
 
 # ===== إعدادات رواية اليوم للبوت =====
 DAILY_NOVEL_HOUR = int(os.getenv("DAILY_NOVEL_HOUR", 9))
